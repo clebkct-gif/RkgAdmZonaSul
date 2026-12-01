@@ -375,12 +375,17 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
             
             <button class="btn-modal confirm btn-block" onclick="exportarBackupTXT()">📥 Exportar Backup (TXT)</button>
             <button class="btn-modal btn-block" onclick="baixarBackupOficial()">☁️ Baixar backup oficial do GitHub</button>
+            <label class="btn-modal btn-block" style="background:#1b3a4b;color:#80deea;">
+                🔄 Comparar / Consolidar com Outro Admin (TXT/JSON)
+                <input type="file" id="fileCompareInput" accept=".txt,.json" style="display:none;" onchange="compararBackupOutroAdmin(event)">
+            </label>
+            <button class="btn-modal btn-block" onclick="exportarDadosJsonOficial()">🌐 Exportar dados.json Consolidado (GitHub)</button>
             <button class="btn-modal btn-block" onclick="exportarBackupAnterior()">📦 Exportar cópia anterior à última importação</button>
             <p class="modal-note" id="backupStatus">Aguardando configuração do endereço oficial do dados.json.</p>
             
             <label class="btn-modal cancel btn-block">
-                📤 Restaurar Backup (TXT)
-                <input type="file" id="fileRestoreInput" accept=".txt" style="display:none;" onchange="restaurarBackupTXT(event)">
+                📤 Importar / Restaurar Backup (TXT ou JSON)
+                <input type="file" id="fileRestoreInput" accept=".txt,.json,text/plain,application/json" style="display:none;" onchange="restaurarBackupTXT(event)">
             </label>
 
             <hr class="modal-sep">
@@ -391,6 +396,19 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
 
             <div class="modal-buttons">
                 <button class="btn-modal cancel" onclick="fecharModalDataBackup()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL COMPARAÇÃO E CONSOLIDAÇÃO ENTRE ADMINISTRADORES -->
+    <div class="modal-overlay" id="compareSyncModal">
+        <div class="modal-box" style="max-width:520px;">
+            <h3 class="modal-title">🔄 Comparação & Consolidação (Admins)</h3>
+            <p class="modal-note" id="compareSyncSummary"></p>
+            <div id="compareSyncDetails" style="max-height:48dvh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;font-size:.95rem;"></div>
+            <div class="modal-buttons" style="flex-wrap:wrap;">
+                <button class="btn-modal cancel" onclick="fecharModalCompareSync()">Fechar</button>
+                <button class="btn-modal confirm" id="btnConsolidarRegistros" onclick="executarConsolidacaoAdmins()">✅ Consolidar & Recalcular</button>
             </div>
         </div>
     </div>
@@ -642,7 +660,7 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
         let tempoRestante = 6;
         let intervalContagem = null;
 
-        function salvarEstadoLocal() {
+        function salvarEstadoLocal(opcoes = {}) {
             try {
                 localStorage.setItem('zs_jogadores', JSON.stringify(jogadores));
                 localStorage.setItem('zs_historico', JSON.stringify(historicoJogos));
@@ -650,6 +668,10 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
                 if (semanaRef) localStorage.setItem('zs_semana_ref', semanaRef);
                 localStorage.setItem('zs_hall', JSON.stringify(hallDaFama));
                 localStorage.setItem('zs_posicoes', JSON.stringify(histPosicoes));
+                if (!opcoes.ignorarTimestampLocal) {
+                    localStorage.setItem('zs_ultima_modificacao_local', new Date().toISOString());
+                    localStorage.setItem('zs_alteracoes_locais_pendentes', '1');
+                }
             } catch (e) {
                 mostrarToast('⚠️ Não foi possível salvar no aparelho. Exporte um backup!', 5000);
             }
@@ -1024,10 +1046,16 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
             const status = document.getElementById('backupStatus');
             const url = window.RANKING_CONFIG && window.RANKING_CONFIG.backupUrl;
             const ultima = localStorage.getItem('zs_backup_oficial_data');
+            const modLocal = localStorage.getItem('zs_ultima_modificacao_local');
+            const pendente = localStorage.getItem('zs_alteracoes_locais_pendentes') === '1';
             if (status) {
-                if (ultima) status.textContent = `Último backup oficial importado: ${new Date(ultima).toLocaleString('pt-BR')}`;
-                else if (url) status.textContent = 'Backup oficial configurado. Importe a versão mais recente antes de começar o dia.';
-                else status.textContent = 'Configure o link RAW do dados.json em config.js.';
+                const partes = [];
+                if (ultima) partes.push(`Último oficial importado: ${new Date(ultima).toLocaleString('pt-BR')}`);
+                if (modLocal) partes.push(`Última alteração local: ${new Date(modLocal).toLocaleString('pt-BR')}${pendente ? ' (não exportada)' : ''}`);
+                if (!partes.length) {
+                    partes.push(url ? `Endereço oficial configurado: ${url}` : 'Configure o link RAW do dados.json em config.js.');
+                }
+                status.textContent = partes.join(' • ');
             }
             document.getElementById('dataBackupModal').style.display = 'flex';
         }
@@ -1068,34 +1096,57 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
             };
         }
 
-        async function exportarBackupTXT() {
-            dispararVibracao();
-            const payload = montarPayloadBackup();
-            try { localStorage.setItem('zs_ultimo_backup', String(Date.now())); } catch (e) {}
-            const nome = `Backup_Ranking_ZS_${obterDataHoraAtualFormatada().replace(/[/ :]/g, '_')}.txt`;
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-            const arquivo = new File([blob], nome, { type: 'text/plain' });
+        async function compartilharOuBaixarArquivo(blob, nomeArquivo, tituloShare, textoShare) {
+            const tipoArquivo = blob.type || 'text/plain';
+            const arquivo = new File([blob], nomeArquivo, { type: tipoArquivo });
 
-            // No iPhone, a folha nativa permite salvar em Arquivos ou compartilhar.
+            // Compartilhamento nativo (WhatsApp, Arquivos, Drive, etc. no Android e iPhone)
             if (navigator.share && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
                 try {
-                    await navigator.share({ files: [arquivo], title: 'Backup Ranking Zona Sul' });
-                    return;
+                    await navigator.share({
+                        files: [arquivo],
+                        title: tituloShare,
+                        text: textoShare
+                    });
+                    return true;
                 } catch (err) {
-                    if (err && err.name === 'AbortError') return;
+                    if (err && err.name === 'AbortError') return false;
+                    // Se o navegador/SO recusar compartilhar arquivo, faz fallback para download local
                 }
             }
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = url; a.download = nome; a.style.display = 'none';
-            document.body.appendChild(a); a.click(); a.remove();
+            a.href = url;
+            a.download = nomeArquivo;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1500);
+            mostrarToast(`Arquivo ${nomeArquivo} salvo! Envie-o pelo WhatsApp se necessário.`, 4500);
+            return true;
+        }
+
+        async function exportarBackupTXT() {
+            dispararVibracao();
+            const payload = montarPayloadBackup();
+            const dataFmt = obterDataHoraAtualFormatada();
+            const nome = `Backup_Ranking_ZS_${dataFmt.replace(/[/ :]/g, '_')}.txt`;
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'text/plain;charset=utf-8' });
+            const resumo = `Backup Ranking Zona Sul (${dataFmt}) — ${jogadores.length} jogadores, ${historicoJogos.length} jogos.`;
+            const ok = await compartilharOuBaixarArquivo(blob, nome, 'Backup Ranking Zona Sul', resumo);
+            if (ok) {
+                try {
+                    localStorage.setItem('zs_ultimo_backup', String(Date.now()));
+                    localStorage.setItem('zs_alteracoes_locais_pendentes', '0');
+                } catch (e) {}
+            }
         }
 
         function normalizarJogador(j) {
             const n = v => Number(v) || 0;
             return {
-                id: n(j.id), nome: String(j.nome ?? ''), jogos: n(j.jogos), vitorias: n(j.vitorias),
+                id: n(j.id), nome: String(j.nome ?? '').trim(), jogos: n(j.jogos), vitorias: n(j.vitorias),
                 ptsGanhos: n(j.ptsGanhos), ptsPerdidos: n(j.ptsPerdidos), pontosTotais: n(j.pontosTotais),
                 variacaoSemana: n(j.variacaoSemana), posAnt: j.posAnt == null ? null : n(j.posAnt), status: j.status === 'abandonou' ? 'abandonou' : 'ativo'
             };
@@ -1121,54 +1172,377 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
             }
         }
 
-        function exportarBackupAnterior() {
+        async function exportarBackupAnterior() {
             const salvo = localStorage.getItem('zs_backup_pre_importacao');
             if (!salvo) { mostrarToast('Ainda não existe cópia anterior a uma importação.', 4000); return; }
-            const blob = new Blob([salvo], { type: 'application/json;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = `Backup_Anterior_Ranking_ZS_${Date.now()}.txt`;
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            const blob = new Blob([salvo], { type: 'text/plain;charset=utf-8' });
+            await compartilharOuBaixarArquivo(
+                blob,
+                `Backup_Anterior_Ranking_ZS_${Date.now()}.txt`,
+                'Cópia Anterior — Ranking Zona Sul',
+                'Cópia de segurança preservada antes da última importação.'
+            );
         }
 
         function validarFormatoBackup(data) {
-            return !!(data && Array.isArray(data.jogadores) && Array.isArray(data.historicoJogos));
+            if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+            if (!Array.isArray(data.jogadores) || !Array.isArray(data.historicoJogos)) return false;
+
+            // Verifica integridade mínima dos registros de jogadores
+            for (const j of data.jogadores) {
+                if (!j || typeof j !== 'object' || typeof j.nome !== 'string' || !j.nome.trim()) {
+                    return false;
+                }
+            }
+            // Verifica integridade mínima dos registros de partidas
+            for (const g of data.historicoJogos) {
+                if (!g || typeof g !== 'object' || typeof g.vencedor !== 'string' || typeof g.perdedor !== 'string' || typeof g.placar !== 'string') {
+                    return false;
+                }
+            }
+            return true;
         }
 
         function aplicarBackup(data, origem = 'arquivo') {
-            if (!validarFormatoBackup(data)) throw new Error('Formato de arquivo inválido.');
+            if (!validarFormatoBackup(data)) {
+                throw new Error('Arquivo incompatível ou corrompido: a estrutura de jogadores ou histórico de jogos não é válida.');
+            }
             const dataBackup = data.dataExportacao ? new Date(data.dataExportacao) : null;
-            const dataLabel = dataBackup && !Number.isNaN(dataBackup.getTime()) ? dataBackup.toLocaleString('pt-BR') : 'data não informada';
-            const aviso = `Origem: ${origem}\nData do backup: ${dataLabel}\n\nSubstituir os dados atuais (${jogadores.length} jogadores, ${historicoJogos.length} jogos) pelo backup (${data.jogadores.length} jogadores, ${data.historicoJogos.length} jogos)?\n\nEsta ação não pode ser desfeita.`;
-            if (!confirm(aviso)) return false;
+            const backupValidoData = dataBackup && !Number.isNaN(dataBackup.getTime());
+            const dataLabel = backupValidoData ? dataBackup.toLocaleString('pt-BR') : 'data não informada';
+
+            const modLocalStr = localStorage.getItem('zs_ultima_modificacao_local') || '';
+            const modLocalDate = modLocalStr ? new Date(modLocalStr) : null;
+            const modLocalValida = modLocalDate && !Number.isNaN(modLocalDate.getTime());
+            const alteracoesPendentes = localStorage.getItem('zs_alteracoes_locais_pendentes') === '1';
+
+            // Verifica se o backup importado é mais antigo que os dados locais
+            if (backupValidoData && modLocalValida && dataBackup.getTime() < modLocalDate.getTime()) {
+                const alertaAntigo = `⚠️ ALERTA DE VERSÃO MAIS ANTIGA!\n\nO backup que você está tentando importar (${dataLabel}) é MAIS ANTIGO que os dados locais deste aparelho (${modLocalDate.toLocaleString('pt-BR')}).\n\nSe continuar, partidas ou alterações feitas recentemente neste aparelho serão substituídas.\n\nDeseja realmente prosseguir com a importação?`;
+                if (!confirm(alertaAntigo)) return false;
+            } else if (alteracoesPendentes && (jogadores.length > 0 || historicoJogos.length > 0)) {
+                const alertaPendente = `⚠️ ATENÇÃO: HÁ REGISTROS LOCAIS NÃO EXPORTADOS!\n\nEste aparelho possui alterações locais feitas desde a última sincronização.\nSe você importar agora, os registros locais atuais serão substituídos (use "Comparar / Consolidar" se quiser juntar os jogos dos dois administradores).\n\nDeseja continuar a substituição?`;
+                if (!confirm(alertaPendente)) return false;
+            }
 
             const ultimaImportacao = localStorage.getItem('zs_backup_oficial_data') || '';
             if (origem.includes('GitHub') && ultimaImportacao && data.dataExportacao && data.dataExportacao < ultimaImportacao) {
                 if (!confirm('ATENÇÃO: este backup é mais antigo que o último backup oficial importado neste aparelho. Deseja continuar mesmo assim?')) return false;
             }
+
+            const aviso = `Origem: ${origem}\nData do backup: ${dataLabel}\n\nSubstituir os dados atuais (${jogadores.length} jogadores, ${historicoJogos.length} jogos) pelo backup (${data.jogadores.length} jogadores, ${data.historicoJogos.length} jogos)?\n\nUma cópia de segurança dos dados atuais será salva automaticamente antes da troca.`;
+            if (!confirm(aviso)) return false;
+
             // Guarda snapshot recuperável no próprio aparelho antes de substituir.
             if (!guardarBackupAntesDeSubstituir()) return false;
-            jogadores = data.jogadores.map(normalizarJogador);
-            historicoJogos = data.historicoJogos.map(normalizarJogo);
-            contadorJogos = parseInt(data.contadorJogos, 10) || (historicoJogos.length + 1);
-            semanaRef = /^\d{4}-\d{2}-\d{2}$/.test(data.semanaRef || '') ? data.semanaRef : segundaDaSemana();
-            hallDaFama = Array.isArray(data.hallDaFama) ? data.hallDaFama : [];
-            histPosicoes = Array.isArray(data.historicoPosicoes) ? data.historicoPosicoes : [];
+
+            // Prepara todos os dados em memória antes de efetivar no localStorage
+            const novosJogadores = data.jogadores.map(normalizarJogador);
+            const novosJogos = data.historicoJogos.map(normalizarJogo);
+            const novoContador = parseInt(data.contadorJogos, 10) || (novosJogos.length + 1);
+            const novaSemanaRef = /^\d{4}-\d{2}-\d{2}$/.test(data.semanaRef || '') ? data.semanaRef : segundaDaSemana();
+            const novoHall = Array.isArray(data.hallDaFama) ? data.hallDaFama : (Array.isArray(data.zs_hall) ? data.zs_hall : []);
+            const novasPosicoes = Array.isArray(data.historicoPosicoes) ? data.historicoPosicoes : (Array.isArray(data.zs_posicoes) ? data.zs_posicoes : []);
+
+            jogadores = novosJogadores;
+            historicoJogos = novosJogos;
+            contadorJogos = novoContador;
+            semanaRef = novaSemanaRef;
+            hallDaFama = novoHall;
+            histPosicoes = novasPosicoes;
+
             jogadoresSelecionados = [];
             cancelarEstadoConfirmacao();
             verificarViradaSemana();
-            salvarEstadoLocal();
+            salvarEstadoLocal({ ignorarTimestampLocal: true });
             renderizarTabela();
             atualizarPainelJogo();
             if (abaAtiva) renderizarSubPainel(abaAtiva);
             fecharModalDataBackup();
             try {
-                localStorage.setItem('zs_backup_oficial_data', data.dataExportacao || '');
+                const tsRef = backupValidoData ? dataBackup.toISOString() : new Date().toISOString();
+                localStorage.setItem('zs_backup_oficial_data', data.dataExportacao || tsRef);
                 localStorage.setItem('zs_backup_oficial_origem', origem);
+                localStorage.setItem('zs_ultima_modificacao_local', tsRef);
+                localStorage.setItem('zs_alteracoes_locais_pendentes', '0');
             } catch (e) {}
             alert('Dados restaurados com sucesso!');
             return true;
+        }
+
+        // ===== FLUXO DE COMPARAÇÃO & CONSOLIDAÇÃO ENTRE DOIS ADMINISTRADORES (ANDROID + IPHONE) =====
+        let dadosOutroAdminPendentes = null;
+        let nomeArquivoOutroAdmin = '';
+
+        function chaveAssinaturaJogo(j, listaJogadoresRef) {
+            const p1 = (listaJogadoresRef.find(p => p.id === j.vencedorId)?.nome || j.vencedor || '').trim().toLowerCase();
+            const p2 = (listaJogadoresRef.find(p => p.id === j.perdedorId)?.nome || j.perdedor || '').trim().toLowerCase();
+            const dupla = [p1, p2].sort().join('|');
+            return `${String(j.data || '').trim()}::${dupla}`;
+        }
+
+        function fecharModalCompareSync() {
+            document.getElementById('compareSyncModal').style.display = 'none';
+            dadosOutroAdminPendentes = null;
+            nomeArquivoOutroAdmin = '';
+        }
+
+        function compararBackupOutroAdmin(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const externo = JSON.parse(e.target.result);
+                    if (!validarFormatoBackup(externo)) {
+                        throw new Error('O arquivo selecionado não possui o formato válido do Ranking Zona Sul.');
+                    }
+                    dadosOutroAdminPendentes = externo;
+                    nomeArquivoOutroAdmin = file.name;
+                    exibirResultadoComparacao(externo, file.name);
+                } catch (err) {
+                    alert(err.message || 'Erro ao ler o arquivo do outro administrador.');
+                }
+            };
+            reader.onerror = () => alert('Não foi possível ler o arquivo selecionado.');
+            reader.readAsText(file);
+        }
+
+        function exibirResultadoComparacao(externo, nomeArq) {
+            const jogsExt = externo.jogadores.map(normalizarJogador);
+            const histExt = externo.historicoJogos.map(normalizarJogo);
+
+            const mapLocais = new Map();
+            historicoJogos.forEach(j => mapLocais.set(chaveAssinaturaJogo(j, jogadores), j));
+
+            const mapExternos = new Map();
+            histExt.forEach(j => mapExternos.set(chaveAssinaturaJogo(j, jogsExt), j));
+
+            const apenasLocal = [];
+            const apenasExterno = [];
+            const emComum = [];
+            const divergentes = [];
+
+            mapLocais.forEach((jLoc, chave) => {
+                if (!mapExternos.has(chave)) {
+                    apenasLocal.push(jLoc);
+                } else {
+                    const jExt = mapExternos.get(chave);
+                    const mesmoVenc = (jLoc.vencedor || '').trim().toLowerCase() === (jExt.vencedor || '').trim().toLowerCase();
+                    const mesmoPlacar = String(jLoc.placar || '').trim() === String(jExt.placar || '').trim();
+                    if (mesmoVenc && mesmoPlacar) {
+                        emComum.push(jLoc);
+                    } else {
+                        divergentes.push({ local: jLoc, externo: jExt });
+                    }
+                }
+            });
+
+            mapExternos.forEach((jExt, chave) => {
+                if (!mapLocais.has(chave)) {
+                    apenasExterno.push(jExt);
+                }
+            });
+
+            const nomesLocais = new Set(jogadores.map(j => j.nome.trim().toLowerCase()));
+            const jogadoresNovosExt = jogsExt.filter(j => !nomesLocais.has(j.nome.trim().toLowerCase()));
+
+            const dataExtStr = externo.dataExportacao && !Number.isNaN(new Date(externo.dataExportacao).getTime())
+                ? new Date(externo.dataExportacao).toLocaleString('pt-BR')
+                : 'não informada';
+
+            document.getElementById('compareSyncSummary').innerHTML =
+                `Arquivo comparado: <strong>${esc(nomeArq)}</strong> (${dataExtStr})<br>` +
+                `Local: <strong>${historicoJogos.length} jogos</strong> • Outro Admin: <strong>${histExt.length} jogos</strong>`;
+
+            const detalhes = document.getElementById('compareSyncDetails');
+            detalhes.innerHTML = '';
+
+            const criarBloco = (titulo, cor, itensHtml) => {
+                const box = document.createElement('div');
+                box.style.cssText = `background:var(--bg-color);padding:8px 10px;border-radius:8px;border-left:3px solid ${cor};`;
+                box.innerHTML = `<div style="font-weight:800;color:${cor};margin-bottom:4px;">${titulo}</div>${itensHtml}`;
+                detalhes.appendChild(box);
+            };
+
+            criarBloco(
+                `➕ Jogos novos do Outro Admin (${apenasExterno.length})`,
+                'var(--accent-green-bright)',
+                apenasExterno.length
+                    ? apenasExterno.map(j => `<div>• ${esc(j.data)} — <strong>${esc(j.vencedor)}</strong> ${esc(j.placar)} ${esc(j.perdedor)}</div>`).join('')
+                    : '<div style="color:var(--text-muted);">Nenhum jogo exclusivo no outro aparelho.</div>'
+            );
+
+            criarBloco(
+                `📱 Jogos exclusivos deste aparelho (${apenasLocal.length})`,
+                '#4fc3f7',
+                apenasLocal.length
+                    ? apenasLocal.map(j => `<div>• ${esc(j.data)} — <strong>${esc(j.vencedor)}</strong> ${esc(j.placar)} ${esc(j.perdedor)}</div>`).join('')
+                    : '<div style="color:var(--text-muted);">Nenhum jogo exclusivo neste aparelho.</div>'
+            );
+
+            if (divergentes.length) {
+                criarBloco(
+                    `⚠️ Conflitos / Placares diferentes (${divergentes.length})`,
+                    'var(--danger)',
+                    divergentes.map(d =>
+                        `<div style="margin-bottom:4px;">• ${esc(d.local.data)}: Local [<strong>${esc(d.local.vencedor)}</strong> ${esc(d.local.placar)} ${esc(d.local.perdedor)}] vs Outro [<strong>${esc(d.externo.vencedor)}</strong> ${esc(d.externo.placar)} ${esc(d.externo.perdedor)}] <span style="color:var(--text-muted);">(na consolidação prevalece o registro local)</span></div>`
+                    ).join('')
+                );
+            }
+
+            if (jogadoresNovosExt.length) {
+                criarBloco(
+                    `👤 Jogadores novos no Outro Admin (${jogadoresNovosExt.length})`,
+                    'var(--warning)',
+                    jogadoresNovosExt.map(j => `<div>• ${esc(j.nome)}</div>`).join('')
+                );
+            }
+
+            criarBloco(
+                `🤝 Jogos já sincronizados em comum (${emComum.length})`,
+                'var(--text-muted)',
+                `<div style="color:var(--text-muted);">${emComum.length} partida(s) idêntica(s) nos dois aparelhos (não serão duplicadas).</div>`
+            );
+
+            document.getElementById('compareSyncModal').style.display = 'flex';
+        }
+
+        function executarConsolidacaoAdmins() {
+            if (!dadosOutroAdminPendentes) return;
+            if (!pedirSenha('Digite a senha para consolidar os registros dos dois administradores:')) return;
+            if (!guardarBackupAntesDeSubstituir()) return;
+
+            const externo = dadosOutroAdminPendentes;
+            const jogsExt = externo.jogadores.map(normalizarJogador);
+            const histExt = externo.historicoJogos.map(normalizarJogo);
+
+            // 1. Consolidar lista de jogadores sem duplicar nomes
+            const mapaJogPorNome = new Map();
+            jogadores.forEach(j => {
+                mapaJogPorNome.set(j.nome.trim().toLowerCase(), { ...j });
+            });
+
+            let maiorId = jogadores.reduce((m, j) => Math.max(m, Number(j.id) || 0), Date.now());
+            jogsExt.forEach(jExt => {
+                const chaveNome = jExt.nome.trim().toLowerCase();
+                if (!chaveNome) return;
+                if (!mapaJogPorNome.has(chaveNome)) {
+                    maiorId += 1;
+                    mapaJogPorNome.set(chaveNome, {
+                        id: mapaJogPorNome.has(chaveNome) ? mapaJogPorNome.get(chaveNome).id : (jogadores.some(x => x.id === jExt.id) ? maiorId : jExt.id),
+                        nome: jExt.nome.trim(),
+                        jogos: 0,
+                        vitorias: 0,
+                        ptsGanhos: 0,
+                        ptsPerdidos: 0,
+                        pontosTotais: 0,
+                        variacaoSemana: 0,
+                        posAnt: jExt.posAnt ?? null,
+                        status: jExt.status === 'abandonou' ? 'abandonou' : 'ativo'
+                    });
+                }
+            });
+
+            const listaJogadoresConsolidada = Array.from(mapaJogPorNome.values());
+            const resolverJogadorPorNome = (nomeStr) => {
+                return listaJogadoresConsolidada.find(p => p.nome.trim().toLowerCase() === String(nomeStr || '').trim().toLowerCase());
+            };
+
+            // 2. Unir histórico de jogos sem duplicar partidas
+            const chavesExistentes = new Set(historicoJogos.map(j => chaveAssinaturaJogo(j, jogadores)));
+            const jogosCombinados = historicoJogos.map(j => {
+                const vObj = resolverJogadorPorNome(j.vencedor) || listaJogadoresConsolidada.find(p => p.id === j.vencedorId);
+                const pObj = resolverJogadorPorNome(j.perdedor) || listaJogadoresConsolidada.find(p => p.id === j.perdedorId);
+                return {
+                    ...j,
+                    vencedor: vObj ? vObj.nome : j.vencedor,
+                    vencedorId: vObj ? vObj.id : j.vencedorId,
+                    perdedor: pObj ? pObj.nome : j.perdedor,
+                    perdedorId: pObj ? pObj.id : j.perdedorId
+                };
+            });
+
+            let adicionados = 0;
+            histExt.forEach(jExt => {
+                const chave = chaveAssinaturaJogo(jExt, jogsExt);
+                if (!chavesExistentes.has(chave)) {
+                    chavesExistentes.add(chave);
+                    const vObj = resolverJogadorPorNome(jExt.vencedor);
+                    const pObj = resolverJogadorPorNome(jExt.perdedor);
+                    const [gv, gp] = String(jExt.placar).split('x').map(Number);
+                    const regra = calcularPontosPartida(Math.max(gv || 0, gp || 0));
+                    jogosCombinados.push({
+                        idJogo: '',
+                        data: jExt.data,
+                        vencedor: vObj ? vObj.nome : jExt.vencedor,
+                        vencedorId: vObj ? vObj.id : jExt.vencedorId,
+                        ptsGanhos: regra ? regra.ptsVencedor : jExt.ptsGanhos,
+                        perdedor: pObj ? pObj.nome : jExt.perdedor,
+                        perdedorId: pObj ? pObj.id : jExt.perdedorId,
+                        ptsPerdidos: regra ? regra.ptsPerdedor : jExt.ptsPerdidos,
+                        placar: jExt.placar,
+                        isSemanaAtual: dataNaSemanaAtual(jExt.data)
+                    });
+                    adicionados++;
+                }
+            });
+
+            // 3. Ordenar jogos cronologicamente (mais recente primeiro) e recalcular todas as estatísticas/pontos pelas regras oficiais
+            jogosCombinados.sort((a, b) => dataDoJogo(b.data) - dataDoJogo(a.data));
+
+            listaJogadoresConsolidada.forEach(p => {
+                p.jogos = 0;
+                p.vitorias = 0;
+                p.ptsGanhos = 0;
+                p.ptsPerdidos = 0;
+                p.pontosTotais = 0;
+                p.variacaoSemana = 0;
+            });
+
+            const semAtual = semanaRef || segundaDaSemana();
+            jogosCombinados.forEach(j => {
+                const venc = listaJogadoresConsolidada.find(p => p.id === j.vencedorId);
+                const perd = listaJogadoresConsolidada.find(p => p.id === j.perdedorId);
+                const [gv, gp] = String(j.placar).split('x').map(Number);
+                const naSem = dataNaSemanaAtual(j.data) || (segundaDaSemana(dataDoJogo(j.data)) === semAtual);
+                j.isSemanaAtual = naSem;
+                if (venc && perd) {
+                    aplicarEfeitoJogo(venc, perd, gv || 0, gp || 0, j.ptsGanhos, j.ptsPerdidos, naSem);
+                }
+            });
+
+            jogadores = listaJogadoresConsolidada;
+            historicoJogos = jogosCombinados;
+            reindexarHistoricoCronologico();
+            jogadoresSelecionados = [];
+            cancelarEstadoConfirmacao();
+            salvarEstadoLocal();
+            renderizarTabela();
+            atualizarPainelJogo();
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+            fecharModalCompareSync();
+            fecharModalDataBackup();
+            alert(`Consolidação concluída!
+${adicionados} novo(s) jogo(s) incorporado(s) e pontuação recalculada.
+
+Agora use "Exportar dados.json Consolidado (GitHub)" para atualizar o repositório oficial.`);
+        }
+
+        async function exportarDadosJsonOficial() {
+            dispararVibracao();
+            const payload = montarPayloadBackup();
+            const dataFmt = obterDataHoraAtualFormatada();
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+            const resumo = `dados.json Consolidado (${dataFmt}) — ${jogadores.length} jogadores, ${historicoJogos.length} jogos.`;
+            const ok = await compartilharOuBaixarArquivo(blob, 'dados.json', 'dados.json Oficial — Ranking Zona Sul', resumo);
+            if (ok) {
+                try {
+                    localStorage.setItem('zs_ultimo_backup', String(Date.now()));
+                    localStorage.setItem('zs_alteracoes_locais_pendentes', '0');
+                } catch (e) {}
+            }
         }
 
         function restaurarBackupTXT(event) {
@@ -1178,33 +1552,69 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
             if (!pedirSenha('Digite a senha para restaurar o backup:')) return;
             const reader = new FileReader();
             reader.onload = function(e) {
-                try { aplicarBackup(JSON.parse(e.target.result), file.name); }
-                catch (err) { alert(err.message || 'Erro ao ler o arquivo de backup.'); }
+                let parsed;
+                try {
+                    parsed = JSON.parse(e.target.result);
+                } catch (parseErr) {
+                    alert('⚠️ Arquivo corrompido ou formato inválido!\nNão foi possível ler o conteúdo JSON do backup. Seus dados atuais foram preservados.');
+                    return;
+                }
+                try {
+                    aplicarBackup(parsed, file.name);
+                } catch (err) {
+                    alert(`⚠️ Falha na importação:\n${err.message || 'Arquivo incompatível.'}\n\nSeus dados atuais foram preservados.`);
+                }
             };
-            reader.onerror = () => alert('Não foi possível ler o arquivo selecionado.');
+            reader.onerror = () => alert('Não foi possível ler o arquivo selecionado. Seus dados atuais foram preservados.');
             reader.readAsText(file);
         }
 
         async function baixarBackupOficial() {
             const status = document.getElementById('backupStatus');
-            const url = window.RANKING_CONFIG && window.RANKING_CONFIG.backupUrl;
+            const url = window.RANKING_CONFIG && window.RANKING_CONFIG.backupUrl ? window.RANKING_CONFIG.backupUrl.trim() : '';
             if (!url || !/^https:\/\//i.test(url)) {
                 status.textContent = 'Configure backupUrl em config.js com o link RAW do dados.json do GitHub.';
                 mostrarToast('Falta configurar o endereço do dados.json oficial.', 5000);
                 return;
             }
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                const msgOffline = 'Sem conexão com a internet. O download do backup oficial do GitHub precisa de internet; seus dados locais continuam disponíveis normalmente.';
+                if (status) status.textContent = '🌐 Sem internet — o backup oficial do GitHub requer conexão. Dados locais preservados.';
+                mostrarToast(msgOffline, 5000);
+                alert(msgOffline);
+                return;
+            }
             if (!pedirSenha('Digite a senha para importar o backup oficial:')) return;
-            status.textContent = 'Baixando backup oficial…';
+            status.textContent = 'Baixando backup oficial do GitHub…';
             try {
                 const resposta = await fetch(url, { cache: 'no-store' });
-                if (!resposta.ok) throw new Error(`GitHub respondeu ${resposta.status}.`);
-                const dados = await resposta.json();
-                if (!validarFormatoBackup(dados)) throw new Error('O arquivo remoto não tem o formato esperado.');
+                if (!resposta.ok) throw new Error(`Falha HTTP ${resposta.status} ao acessar o GitHub.`);
+                const textoBruto = await resposta.text();
+                let dados;
+                try {
+                    dados = JSON.parse(textoBruto);
+                } catch (parseErr) {
+                    throw new Error('O conteúdo baixado não é um JSON válido.');
+                }
+                if (!validarFormatoBackup(dados)) {
+                    throw new Error('O JSON baixado não possui a estrutura esperada (jogadores e historicoJogos).');
+                }
+                status.textContent = `JSON validado (${dados.jogadores.length} jogadores, ${dados.historicoJogos.length} jogos). Aguardando confirmação…`;
                 const aplicado = aplicarBackup(dados, 'GitHub — dados.json');
-                status.textContent = aplicado ? `Backup oficial importado: ${new Date(dados.dataExportacao || Date.now()).toLocaleString('pt-BR')}` : 'Importação cancelada.';
+                status.textContent = aplicado
+                    ? `Backup oficial importado: ${new Date(dados.dataExportacao || Date.now()).toLocaleString('pt-BR')}`
+                    : 'Download concluído e validado. Importação cancelada — dados locais preservados.';
             } catch (err) {
-                status.textContent = 'Falha ao baixar o backup oficial.';
-                alert(`Não foi possível importar o dados.json.\n${err.message}\n\nVerifique a URL e a conexão com a internet.`);
+                const semRede = (typeof navigator !== 'undefined' && navigator.onLine === false) || /Failed to fetch|NetworkError|Load failed/i.test(String(err && err.message || ''));
+                const detalhe = semRede
+                    ? 'Sem conexão com a internet para baixar o backup oficial do GitHub. Conecte-se à internet e tente novamente.'
+                    : (err.message || 'Falha de comunicação com o GitHub.');
+                if (status) {
+                    status.textContent = semRede
+                        ? '🌐 Sem internet — baixar o backup do GitHub precisa de internet. Dados locais preservados.'
+                        : 'Erro ao baixar/validar backup oficial. Dados locais preservados.';
+                }
+                alert(`Não foi possível baixar o backup oficial do GitHub.\n${detalhe}\n\nSeus dados locais foram preservados.`);
             }
         }
 
@@ -1252,6 +1662,8 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
                 localStorage.clear();
                 jogadores = [];
                 historicoJogos = [];
+                hallDaFama = [];
+                histPosicoes = [];
                 contadorJogos = 1;
                 semanaRef = segundaDaSemana();
                 jogadoresSelecionados = [];
@@ -2372,11 +2784,29 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
         // PWA: Service Worker em arquivo externo (necessário para instalação/offline em HTTPS).
         if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
-                    .then(() => console.log('Service Worker registrado.'))
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+                    .then(reg => {
+                        if (reg && typeof reg.update === 'function') {
+                            reg.update().catch(() => {});
+                        }
+                        console.log('Service Worker registrado.');
+                    })
                     .catch(err => console.warn('Falha ao registrar Service Worker:', err));
             });
+            let recarregandoPorAtualizacao = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (recarregandoPorAtualizacao) return;
+                recarregandoPorAtualizacao = true;
+                window.location.reload();
+            });
         }
+
+        window.addEventListener('offline', () => {
+            mostrarToast('📴 Modo offline ativo: registros salvos localmente. O backup do GitHub requer internet.', 4500);
+        });
+        window.addEventListener('online', () => {
+            mostrarToast('🌐 Conexão com a internet restabelecida.', 3000);
+        });
     </script>
 </body>
 </html>

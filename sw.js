@@ -1,10 +1,11 @@
 /* Service Worker do Ranking Zona Sul. Atualize CACHE_VERSION quando publicar alterações. */
-const CACHE_VERSION = 'ranking-zs-v1';
+const CACHE_VERSION = 'ranking-zs-v5';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './config.js',
+  './logo.png',
   './logo-192.png',
   './logo-512.png'
 ];
@@ -12,7 +13,14 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_VERSION);
-    await cache.addAll(APP_SHELL);
+    await Promise.all(
+      APP_SHELL.map(async asset => {
+        try {
+          const resp = await fetch(asset, { cache: 'no-store' });
+          if (resp && resp.ok) await cache.put(asset, resp);
+        } catch (_) {}
+      })
+    );
     await self.skipWaiting();
   })());
 });
@@ -20,7 +28,11 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith('ranking-zs-') && key !== CACHE_VERSION).map(key => caches.delete(key)));
+    await Promise.all(
+      keys
+        .filter(key => key.startsWith('ranking-zs-') && key !== CACHE_VERSION)
+        .map(key => caches.delete(key))
+    );
     await self.clients.claim();
   })());
 });
@@ -30,53 +42,48 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Navegação: tenta rede primeiro para obter a versão mais recente; offline usa o app em cache.
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        if (response && response.ok) {
-          const cache = await caches.open(CACHE_VERSION);
-          cache.put('./index.html', response.clone());
-        }
-        return response;
-      } catch (_) {
-        return (await caches.match('./index.html')) || Response.error();
-      }
-    })());
-    return;
-  }
+  // Navegação e arquivos centrais (HTML, config.js, manifest, sw.js): network-first com fallback offline no cache.
+  const isCoreFile =
+    request.mode === 'navigate' ||
+    url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/config.js') ||
+    url.pathname.endsWith('/manifest.webmanifest') ||
+    url.pathname.endsWith('/sw.js');
 
-  // config.js: rede primeiro para aceitar mudança do link oficial; cache como fallback offline.
-  if (url.pathname.endsWith('/config.js')) {
+  if (isCoreFile) {
     event.respondWith((async () => {
+      const cache = await caches.open(CACHE_VERSION);
       try {
         const response = await fetch(request, { cache: 'no-store' });
         if (response && response.ok) {
-          const cache = await caches.open(CACHE_VERSION);
-          cache.put(request, response.clone());
+          const cacheKey = request.mode === 'navigate' ? './index.html' : request;
+          cache.put(cacheKey, response.clone());
         }
         return response;
       } catch (_) {
-        return (await caches.match(request)) || Response.error();
+        return (await caches.match(request)) || (await caches.match('./index.html')) || Response.error();
       }
     })());
     return;
   }
 
-  // Outros arquivos locais do app: cache primeiro, rede como atualização.
+  // Demais ativos locais (ícones, etc.): cache-first para uso offline imediato, atualizando em segundo plano.
   event.respondWith((async () => {
+    const cache = await caches.open(CACHE_VERSION);
     const cached = await caches.match(request);
-    if (cached) return cached;
-    try {
-      const response = await fetch(request);
-      if (response && response.ok) {
-        const cache = await caches.open(CACHE_VERSION);
-        cache.put(request, response.clone());
-      }
-      return response;
-    } catch (_) {
-      return Response.error();
+    const networkFetch = fetch(request)
+      .then(response => {
+        if (response && response.ok) {
+          cache.put(request, response.clone());
+        }
+        return response;
+      })
+      .catch(() => null);
+
+    if (cached) {
+      return cached;
     }
+    const netResp = await networkFetch;
+    return netResp || Response.error();
   })());
 });
