@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Ranking Zona Sul - Tênis</title>
+
+    <!-- Meta tags para PWA e Mobile -->
+    <meta name="theme-color" content="#12181b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Ranking ZS">
+    <link rel="apple-touch-icon" href="logo.png">
+    <link rel="icon" type="image/png" href="logo.png">
+
+    <link rel="manifest" href="./manifest.webmanifest">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Biblioteca html2canvas -->
+
+    <style>
+:root{--bg-color:#12181b;--card-bg:#1a2328;--raised:#243138;--deep:#11381e;--line:rgba(255,255,255,.06);
+--accent-green-bright:#00e676;--accent-green-btn:#11381e;--text-color:#fff;--text-muted:#9fb1ba;
+--danger:#ff5252;--warning:#ffb300;--success:#69f0ae;--btn-bg:#243138;--landing-bg:#ffffff;--yellow-badge:#ffeb3b}
+*{box-sizing:border-box}
+body{font-family:'Rajdhani','Segoe UI',system-ui,sans-serif;margin:0;min-height:100dvh;background:var(--landing-bg);color:#333;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+body.app-active{background:var(--bg-color);color:var(--text-color)}
+button,input{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent-green-bright);outline-offset:2px}
+
+/* Tela inicial */
+.landing-container{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;text-align:center;padding:16px 16px 32px;background:var(--landing-bg)}
+.logo-wrapper{display:flex;justify-content:center;width:100%;margin-bottom:8px}
+.logo-img{max-width:340px;width:85%;height:auto;mix-blend-mode:multiply}
+.btn-neon-start{font-size:2.1rem;font-weight:900;line-height:1;letter-spacing:1.5px;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,#1e5631,#11381e);padding:16px 28px;margin-top:24px;border:0;border-radius:50px;cursor:pointer;width:90%;max-width:340px;animation:glow 2s infinite ease-in-out alternate;transition:transform .2s}
+.btn-neon-start:active{transform:scale(.96)}
+@keyframes glow{from{box-shadow:0 0 6px rgba(17,56,30,.6)}to{box-shadow:0 0 22px rgba(0,230,118,.55)}}
+.landing-subtitle{margin-top:14px;font-size:1.05rem;font-weight:700;color:#444}
+
+/* Painel principal */
+.dashboard-container{display:none;width:100%;max-width:720px;margin:0 auto;flex-direction:column;gap:4px;padding:0 max(4px,env(safe-area-inset-right)) 6px max(4px,env(safe-area-inset-left));background:var(--bg-color);color:var(--text-color);min-height:100dvh}
+.match-panel{position:sticky;top:0;z-index:5;background:var(--card-bg);padding:max(6px,env(safe-area-inset-top)) 6px 6px;border-radius:0 0 10px 10px}
+.match-builder{display:flex;align-items:center;gap:4px}
+.player-slot{flex:1;min-width:0;padding:9px 4px;border-radius:6px;background:var(--raised);color:var(--text-muted);box-shadow:inset 0 0 0 1px rgba(0,230,118,.3);font-size:1rem;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;user-select:none}
+.player-slot.selected{background:var(--deep);color:var(--accent-green-bright);box-shadow:inset 0 0 0 1px var(--accent-green-bright)}
+.score-input{width:38px;height:38px;padding:0;text-align:center;font-size:1.3rem;font-weight:700;border:0;border-radius:6px;background:var(--bg-color);color:#fff;outline:0}
+.score-input:focus{box-shadow:0 0 0 2px var(--accent-green-bright)}
+.vs-divider{font-size:.9rem;font-weight:700;color:var(--text-muted)}
+.action-buttons{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.btn-action{flex:1;padding:8px 2px;font-size:1rem;font-weight:800;border:0;border-radius:6px;cursor:pointer;background:var(--btn-bg);color:var(--text-color);user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:background-color .2s}
+.btn-action.primary{flex:1.5;background:var(--accent-green-bright);color:#06210f}
+.btn-action.active{background:var(--deep);color:var(--accent-green-bright);box-shadow:inset 0 -2px 0 var(--accent-green-bright)}
+.btn-action.pending-confirm{flex:1 1 100%;white-space:pre-line;line-height:1.15;padding:6px 4px;background:var(--danger)!important;color:#fff!important;animation:pulseWarning 1s infinite alternate}
+@keyframes pulseWarning{to{opacity:.8}}
+.btn-action:active{opacity:.8}
+
+/* Ranking */
+.ranking-panel{background:var(--card-bg);border-radius:10px;overflow:hidden}
+.table-responsive{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:5px 3px;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{background:#141c20;color:var(--text-muted);font-weight:700;font-size:.85rem;letter-spacing:.3px}
+th.col-pos,td.col-pos{width:1%;padding-left:6px;padding-right:2px}
+th.col-jogador,td.col-jogador{width:100%;max-width:0;overflow:hidden;text-overflow:ellipsis;padding-left:2px}
+th:nth-child(n+3),td:nth-child(n+3){text-align:center;padding-left:5px;padding-right:5px}
+th:last-child,td:last-child{padding-right:6px}
+.btn-print-trigger{display:inline-block;margin-left:4px;padding:2px 6px;font-size:.95rem;line-height:1;cursor:pointer;opacity:.85;user-select:none}
+tr.player-row{cursor:pointer;user-select:none}
+tr.player-row td{font-size:1rem}
+tr.player-row td.player-name{font-size:1.1rem;font-weight:700;color:#fff}
+tr.player-row td:nth-child(7){font-size:1.1rem;font-weight:800}
+tr.player-row.selected-for-match{background:var(--deep)}
+tr.player-row.selected-for-match td:first-child{box-shadow:inset 3px 0 0 var(--accent-green-bright)}
+tr.player-row.abandoned-row{opacity:.5}
+tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:var(--text-muted)}
+.trend-up{color:var(--success);font-weight:700}
+.trend-down{color:var(--danger);font-weight:700}
+.trend-neutral{color:var(--text-muted)}
+.badge-pos{display:inline-block;min-width:28px;padding:2px 4px;border-radius:4px;background:rgba(255,235,59,.1);color:var(--yellow-badge);font-weight:900;font-size:.95rem;text-align:center;cursor:pointer}
+.badge-pos:active{background:rgba(255,235,59,.25)}
+.badge-pos.pos-1{background:#ffd54a;color:#3a2a00}
+.badge-pos.pos-2{background:#cfd8dc;color:#1c2a30}
+.badge-pos.pos-3{background:#d9925a;color:#2b1500}
+
+/* Histórico / Semana */
+.sub-panel{display:none;background:var(--card-bg);border-radius:10px;padding:6px 8px}
+.sub-panel-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:4px}
+.sub-panel-title{font-size:1.05rem;font-weight:800;color:var(--accent-green-bright);display:flex;align-items:center;gap:4px}
+.btn-close-panel{background:transparent;border:0;color:var(--text-muted);font-size:1.6rem;line-height:1;padding:0 6px;cursor:pointer}
+.game-history-item{padding:5px 0;border-top:1px solid var(--line);font-size:1rem;display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px}
+.hist-id{background:var(--bg-color);color:var(--accent-green-bright);font-weight:800;padding:0 5px;border-radius:4px;font-size:.85rem}
+.hist-data{color:var(--text-muted);font-weight:700;font-size:.9rem}
+.hist-vencedor,.hist-perdedor,.hist-placar{font-weight:700;color:#fff}
+.hist-pts-ganhos{color:var(--accent-green-bright);font-weight:800}
+.hist-pts-perdidos{color:var(--danger);font-weight:800}
+
+/* Modais */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9999;align-items:center;justify-content:center;padding:10px}
+.modal-box{background:var(--card-bg);border-radius:12px;padding:14px;width:100%;max-width:420px;max-height:92dvh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.modal-title{color:#fff;font-size:1.2rem;font-weight:800;margin:0}
+.modal-note{font-size:.95rem;color:var(--text-muted);margin:0}
+.modal-input{width:100%;padding:10px;background:var(--bg-color);border:0;border-radius:8px;color:#fff;font-size:1.1rem;outline:0}
+.modal-input:focus{box-shadow:0 0 0 2px var(--accent-green-bright)}
+.modal-buttons{display:flex;justify-content:flex-end;gap:6px}
+.btn-modal{padding:9px 16px;font-size:1rem;font-weight:700;border:0;border-radius:8px;cursor:pointer;color:#fff;background:var(--btn-bg)}
+.btn-modal.confirm{background:var(--accent-green-bright);color:#06210f}
+.btn-modal.danger{background:var(--danger)}
+.btn-modal.warn{background:var(--warning);color:#241a00}
+.btn-block{display:block;width:100%;text-align:center}
+.modal-sep{border:0;border-top:1px solid var(--line);margin:0}
+.manage-list{display:flex;flex-direction:column;gap:4px;max-height:50dvh;overflow-y:auto}
+.player-manage-item{display:flex;align-items:center;justify-content:space-between;background:var(--bg-color);padding:4px 4px 4px 10px;border-radius:8px;gap:6px}
+.player-manage-item input{background:transparent;border:0;color:#fff;font-size:1.05rem;font-weight:700;flex:1;min-width:0}
+.player-manage-actions{display:flex;gap:4px}
+.btn-sm{padding:6px 10px;font-size:.9rem;border-radius:6px;border:0;cursor:pointer;font-weight:700}
+.btn-status-active{background:var(--deep);color:var(--accent-green-bright)}
+.btn-status-abandoned{background:#3d2a2a;color:var(--danger)}
+
+/* Mini manual */
+.modal-box-manual{max-width:660px;padding:0;gap:0;overflow:hidden;background:#141c20}
+.manual-header{display:flex;justify-content:space-between;align-items:center;background:var(--card-bg);padding:8px 12px}
+.manual-header h3{margin:0;font-size:1.2rem;font-weight:800;color:var(--accent-green-bright)}
+.manual-container{flex:1;min-height:0;overflow-y:auto}
+.manual-body{padding:8px}
+.rules-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;margin-bottom:6px}
+.rule-card{background:var(--card-bg);border-radius:8px;padding:8px 10px;box-shadow:inset 3px 0 0 var(--accent-green-bright)}
+.rule-card.warning-card{background:rgba(255,179,0,.07);box-shadow:inset 3px 0 0 var(--warning)}
+.rule-card-title{font-size:1.05rem;font-weight:800;color:#fff}
+.rule-card-body{font-size:.95rem;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.pts-badge{padding:1px 6px;border-radius:4px;font-weight:800;font-size:.9rem}
+.pts-badge.win{background:var(--deep);color:var(--accent-green-bright)}
+.pts-badge.loss{background:#3d2a2a;color:var(--danger)}
+.items-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px}
+.item-card{background:var(--card-bg);padding:8px 10px;border-radius:8px}
+.item-head{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.item-num{background:var(--deep);color:var(--accent-green-bright);font-weight:900;font-size:.85rem;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.item-title{font-size:1.05rem;font-weight:800;color:#fff}
+.manual-body ul{margin:0;padding-left:16px}
+.manual-body li{font-size:.95rem;color:var(--text-muted);line-height:1.25}
+.legend-box{margin-top:6px;background:var(--card-bg);padding:8px 10px;border-radius:8px}
+.legend-title{font-size:1rem;font-weight:800;color:var(--accent-green-bright);margin-bottom:4px}
+.legend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px 8px}
+.legend-item{font-size:.9rem;color:var(--text-muted)}
+.legend-item strong{color:#fff}
+.manual-body footer{margin-top:8px;text-align:center;font-size:.85rem;color:var(--text-muted)}
+
+.hist-filter{width:100%;padding:6px 8px;margin:2px 0 4px;background:var(--bg-color);color:#fff;border:0;border-radius:6px;font-family:inherit;font-size:1rem}
+.btn-edit-active{opacity:1!important;background:var(--accent-green-bright);color:#06210f;border-radius:6px}
+.btn-hist-semanas{display:none;background:var(--btn-bg);color:#fff;border:0;border-radius:6px;padding:3px 9px;font-size:.9rem;font-weight:800;cursor:pointer;margin-left:4px;line-height:1.2}
+.btn-hist-semanas.active{background:var(--accent-green-bright);color:#06210f}
+.btn-add-jogo-sem{display:none;background:var(--deep);color:var(--accent-green-bright);border:1px solid rgba(0,230,118,.4);border-radius:6px;padding:3px 9px;font-size:.9rem;font-weight:800;cursor:pointer;margin-left:4px;line-height:1.2}
+.btn-add-jogo-sem:active{opacity:.8}
+.btn-add-jogo-acc{background:var(--deep);color:var(--accent-green-bright);border:1px solid rgba(0,230,118,.4);border-radius:6px;padding:2px 8px;font-size:.82rem;font-weight:800;cursor:pointer;line-height:1.2}
+.btn-add-jogo-acc:active{opacity:.8}
+.semana-accordion-item{border-top:1px solid var(--line);padding:6px 0}
+.semana-accordion-header{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--bg-color);border-radius:8px;cursor:pointer;font-weight:800;font-size:1rem;color:#fff;user-select:none}
+.semana-accordion-header:active{opacity:.85}
+.semana-accordion-header .sem-faixa{color:var(--accent-green-bright)}
+.semana-accordion-header .sem-meta{font-size:.85rem;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+.semana-accordion-body{display:none;padding:4px 4px 0 8px}
+.semana-accordion-item.open .semana-accordion-body{display:block}
+.edit-hint{display:none;color:var(--warning);font-size:.9rem;font-weight:700;padding:2px 0 4px}
+.game-history-item.editavel{cursor:pointer;outline:1px dashed var(--warning);outline-offset:-1px;border-radius:4px}
+.edit-row{display:flex;align-items:center;gap:6px}
+.edit-row select{flex:1;min-width:0;padding:10px 6px;background:var(--bg-color);color:#fff;border:0;border-radius:8px;font-family:inherit;font-size:1rem}
+.edit-label{color:var(--text-muted);font-size:.85rem;font-weight:700;margin-bottom:-6px}
+.pendentes{display:none;margin-top:5px;font-size:.9rem;font-weight:700;color:var(--text-muted)}
+.chip{margin:3px 4px 0 0;padding:4px 10px;border:0;border-radius:14px;background:var(--deep);color:var(--accent-green-bright);font:inherit;font-weight:700;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:92%;background:#000d;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;z-index:10000;display:none;text-align:center;border:1px solid var(--accent-green-bright)}
+.ficha-btn{background:transparent;border:0;color:var(--text-muted);font-size:1rem;padding:2px 4px;cursor:pointer}
+.seta{font-size:.7rem;margin-left:2px}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:var(--bg-color);border-radius:8px;padding:6px;text-align:center}
+.stat b{display:block;font-size:1.3rem;color:var(--accent-green-bright)}
+.stat span{font-size:.8rem;color:var(--text-muted)}
+.forma{font-size:1.4rem;letter-spacing:3px}
+.selos{display:flex;flex-wrap:wrap;gap:4px}
+.selo{background:var(--deep);border-radius:12px;padding:3px 9px;font-size:.9rem;font-weight:700}
+.h2h{font-size:.95rem;color:var(--text-muted);margin:0;padding-left:16px}
+.btn-undo{margin-left:auto;background:transparent;border:0;color:var(--text-muted);font-size:1rem;line-height:1;padding:6px 10px;cursor:pointer}
+.btn-undo:active{color:var(--danger)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+    <!-- 1. TELA INICIAL -->
+    <div class="landing-container" id="landingScreen">
+        <div class="logo-wrapper">
+            <img src="logo.png" alt="Ranking Zona Sul Tênis" class="logo-img">
+        </div>
+        <button class="btn-neon-start" onclick="iniciarAplicativo()">Ranking 2026</button>
+        <div class="landing-subtitle">Clique para Acessar o Dashboard</div>
+    </div>
+
+    <!-- 2. APLICATIVO PRINCIPAL -->
+    <div class="dashboard-container" id="dashboardScreen">
+        
+        <!-- Registro de Partida -->
+        <div class="match-panel">
+            <div class="match-builder">
+                <div class="player-slot" id="slotPlayer1" onclick="limparSlot(0)">Jogador 1</div>
+                
+                <input type="text" id="score1" class="score-input" placeholder="G" maxlength="1" inputmode="numeric" oninput="validarDigitoUnico(this)">
+                <span class="vs-divider">X</span>
+                <input type="text" id="score2" class="score-input" placeholder="G" maxlength="1" inputmode="numeric" oninput="validarDigitoUnico(this)">
+                
+                <div class="player-slot" id="slotPlayer2" onclick="limparSlot(1)">Jogador 2</div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn-action primary" id="btnConfirmar" onclick="salvarJogo()">Confirmar</button>
+                <button class="btn-action" id="btnAdd">Add</button>
+                <button class="btn-action" id="btnHist">Hist</button>
+                <button class="btn-action" id="btnSemana">Semana</button>
+                <input type="text" id="dataJogo" class="score-input" style="width:58px;height:34px;font-size:1rem" placeholder="hoje" maxlength="5" inputmode="numeric" aria-label="Data do jogo dd/mm (vazio = hoje)" title="Data do jogo (dd/mm). Vazio = hoje">
+                <button class="btn-action" id="btnMenu" style="flex:.6" aria-label="Menu" onclick="abrirMenu()">⋯</button>
+            </div>
+            <div id="pendentes" class="pendentes" aria-live="polite"></div>
+        </div>
+
+        <!-- Painel Secundário (Histórico) -->
+        <div class="sub-panel" id="subPanel">
+            <div class="sub-panel-header">
+                <span class="sub-panel-title">
+                    <span id="subPanelTitle">Histórico de Jogos</span>
+                    <span class="btn-print-trigger" id="btnSubPanelShare" title="Compartilhar Painel">📷</span>
+                    <span class="btn-print-trigger" id="btnSubPanelEdit" title="Editar Jogo" role="button" aria-label="Editar jogo" onclick="alternarModoEdicao()">✏️</span>
+                    <button type="button" class="btn-hist-semanas" id="btnHistSemanas" onclick="alternarHistoricoSemanas()">Histórico</button>
+                    <button type="button" class="btn-add-jogo-sem" id="btnAddJogoSemana" onclick="abrirModalAdicionarJogoManual()">+Jogo</button>
+                </span>
+                <button class="btn-close-panel" onclick="fecharSubPainel()">&times;</button>
+            </div>
+            <div class="edit-hint" id="editHint">✏️ Toque em um jogo para editar</div>
+            <select id="filtroJogador" class="hist-filter" aria-label="Filtrar por jogador" onchange="aplicarFiltroJogador(this.value)"></select>
+            <div id="historyListContainer"></div>
+        </div>
+
+        <!-- Tabela do Ranking -->
+        <div class="ranking-panel" id="rankingPanelToCapture">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="col-pos">Pos</th>
+                            <th class="col-jogador">Jogador<span class="btn-print-trigger" id="btnPrintShare" title="Gerar e Compartilhar Ranking">📷</span></th>
+                            <th>J</th>
+                            <th>V</th>
+                            <th>Gg</th>
+                            <th>Gp</th>
+                            <th>Pts</th>
+                            <th>Evol</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankingTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR JOGO (ABA HISTÓRICO) -->
+    <div class="modal-overlay" id="editGameModal">
+        <div class="modal-box">
+            <h3 class="modal-title" id="editGameTitle">Editar Jogo</h3>
+            <div class="edit-label">Data (dd/mm)</div>
+            <input type="text" id="editGameData" class="modal-input" placeholder="dd/mm" maxlength="5" inputmode="numeric" autocomplete="off">
+            <div class="edit-label">Jogador 1 e games</div>
+            <div class="edit-row">
+                <select id="editGameJog1" aria-label="Jogador 1"></select>
+                <input type="text" id="editGameScore1" class="score-input" placeholder="G" maxlength="1" inputmode="numeric" oninput="validarDigitoUnico(this)">
+            </div>
+            <div class="edit-label">Jogador 2 e games</div>
+            <div class="edit-row">
+                <select id="editGameJog2" aria-label="Jogador 2"></select>
+                <input type="text" id="editGameScore2" class="score-input" placeholder="G" maxlength="1" inputmode="numeric" oninput="validarDigitoUnico(this)">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-modal cancel" onclick="fecharModalEditarJogo()">Cancelar</button>
+                <button class="btn-modal confirm" onclick="salvarEdicaoJogo()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADICIONAR JOGO MANUALMENTE (ABA SEMANA) -->
+    <div class="modal-overlay" id="addManualGameModal">
+        <div class="modal-box">
+            <h3 class="modal-title" id="manualGameTitle">Adicionar Jogo na Semana</h3>
+            <div class="edit-label">Semana alvo</div>
+            <div class="modal-note" id="manualGameWeekInfo" style="color:var(--accent-green-bright);font-weight:700;"></div>
+            <div class="edit-label">Data (dd/mm)</div>
+            <input type="text" id="manualGameData" class="modal-input" placeholder="dd/mm" maxlength="5" inputmode="numeric" autocomplete="off">
+            <div class="edit-label">Jogador 1 e games</div>
+            <div class="edit-row">
+                <select id="manualGameJog1" aria-label="Jogador 1"></select>
+                <input type="text" id="manualGameScore1" class="score-input" placeholder="G" maxlength="1" inputmode="numeric" oninput="validarDigitoUnico(this)">
+            </div>
+            <div class="edit-label">Jogador 2 e games</div>
+            <div class="edit-row">
+                <select id="manualGameJog2" aria-label="Jogador 2"></select>
+                <input type="text" id="manualGameScore2" class="score-input" placeholder="G" maxlength="1" inputmode="numeric" oninput="validarDigitoUnico(this)">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-modal cancel" onclick="fecharModalAdicionarJogoManual()">Cancelar</button>
+                <button class="btn-modal confirm" onclick="salvarJogoManual()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" role="status"></div>
+    <div class="modal-overlay" id="menuModal"><div class="modal-box">
+        <h3 class="modal-title">Menu</h3>
+        <button class="btn-modal confirm btn-block" onclick="fecharModal('menuModal');abrirResumoSemana()">📅 Resumo da semana</button>
+        <button class="btn-modal btn-block" onclick="fecharModal('menuModal');abrirModalGerenciarJogadores()">👥 Gerenciar jogadores</button>
+        <button class="btn-modal btn-block" onclick="fecharModal('menuModal');abrirModalDataBackup()">💾 Backup e dados</button>
+        <button class="btn-modal btn-block" onclick="fecharModal('menuModal');abrirModalMiniManual()">📖 Manual</button>
+        <div class="modal-buttons"><button class="btn-modal cancel" onclick="fecharModal('menuModal')">Fechar</button></div>
+    </div></div>
+    <div class="modal-overlay" id="fichaModal"><div class="modal-box">
+        <div id="fichaConteudo"></div>
+        <div class="modal-buttons"><button class="btn-modal cancel" onclick="fecharModal('fichaModal')">Fechar</button></div>
+    </div></div>
+    <div class="modal-overlay" id="resumoModal"><div class="modal-box">
+        <div id="resumoCaptura" style="display:flex;flex-direction:column;gap:8px;background:var(--card-bg);padding:4px"></div>
+        <button class="btn-modal confirm btn-block" onclick="compartilharResumo()">📷 Compartilhar resumo</button>
+        <div class="modal-buttons"><button class="btn-modal cancel" onclick="fecharModal('resumoModal')">Fechar</button></div>
+    </div></div>
+    <!-- 3. MODAL EDITAR NOME DO JOGADOR (AO CLICAR NA POSIÇÃO AMARELA) -->
+    <div class="modal-overlay" id="editPlayerPosModal">
+        <div class="modal-box">
+            <h3 class="modal-title">Editar Nome do Jogador</h3>
+            <input type="text" id="editPosPlayerName" class="modal-input" placeholder="Novo Nome..." maxlength="20" autocomplete="off">
+            <div class="modal-buttons">
+                <button class="btn-modal cancel" onclick="fecharModalEditarJogadorPos()">Cancelar</button>
+                <button class="btn-modal confirm" onclick="salvarNomeJogadorPos()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. MODAL ADICIONAR NOVO JOGADOR (TOQUE RÁPIDO NO ADD) -->
+    <div class="modal-overlay" id="addPlayerModal">
+        <div class="modal-box">
+            <h3 class="modal-title">Adicionar Novo Jogador</h3>
+            <input type="text" id="quickPlayerName" class="modal-input" placeholder="Nome do Jogador..." maxlength="20" autocomplete="off">
+            <div class="modal-buttons">
+                <button class="btn-modal cancel" onclick="fecharModalAdicionarJogador()">Cancelar</button>
+                <button class="btn-modal confirm" onclick="confirmarNovoJogadorRapido()">Adicionar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. MODAL GERENCIAR JOGADORES (LONG PRESS NO ADD) -->
+    <div class="modal-overlay" id="managePlayersModal">
+        <div class="modal-box">
+            <h3 class="modal-title">Gerenciar & Editar Jogadores</h3>
+            <p class="modal-note">Altere o nome, altere o status (Ativo/Abandonou) ou exclua um jogador.</p>
+
+            <div id="playersManageList" class="manage-list"></div>
+
+            <div class="modal-buttons">
+                <button class="btn-modal confirm" onclick="fecharModalGerenciarJogadores()">Concluído</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. MODAL GESTÃO DE DADOS (LONG PRESS NO BOTÃO HIST) -->
+    <div class="modal-overlay" id="dataBackupModal">
+        <div class="modal-box">
+            <h3 class="modal-title">Gestão de Dados & Backup</h3>
+            <p class="modal-note">Exporte seus dados para um arquivo TXT, restaure um backup ou resete o app. Restaurar e resetar pedem senha.</p>
+            
+            <button class="btn-modal confirm btn-block" onclick="exportarBackupTXT()">📥 Exportar Backup (TXT)</button>
+            <button class="btn-modal btn-block" onclick="baixarBackupOficial()">☁️ Baixar backup oficial do GitHub</button>
+            <button class="btn-modal btn-block" onclick="exportarBackupAnterior()">📦 Exportar cópia anterior à última importação</button>
+            <p class="modal-note" id="backupStatus">Aguardando configuração do endereço oficial do dados.json.</p>
+            
+            <label class="btn-modal cancel btn-block">
+                📤 Restaurar Backup (TXT)
+                <input type="file" id="fileRestoreInput" accept=".txt" style="display:none;" onchange="restaurarBackupTXT(event)">
+            </label>
+
+            <hr class="modal-sep">
+
+            <button class="btn-modal warn btn-block" onclick="solicitarResetJogosEPontos()">♻ Resetar Jogos e Pontos (manter jogadores)</button>
+
+            <button class="btn-modal danger btn-block" onclick="solicitarLimpezaGeral()">🗑 Resetar/Limpar Tudo</button>
+
+            <div class="modal-buttons">
+                <button class="btn-modal cancel" onclick="fecharModalDataBackup()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. MODAL MINI MANUAL (LONG PRESS NO BOTÃO SEMANA) -->
+    <div class="modal-overlay" id="miniManualModal">
+        <div class="modal-box modal-box-manual">
+            <div class="manual-header">
+                <h3>📖 Mini Manual do Usuário</h3>
+                <button class="btn-close-panel" onclick="fecharModalMiniManual()">&times;</button>
+            </div>
+            <div class="manual-container">
+                <div class="manual-body">
+                    
+                    <!-- PONTUAÇÃO CORRIGIDA -->
+                    <div class="rules-grid">
+                        <div class="rule-card">
+                            <div class="rule-card-title">
+                                <span>🎾 JOGO DE 6 GAMES</span>
+                            </div>
+                            <div class="rule-card-body">
+                                <span>Vencedor: <strong class="pts-badge win">+50 PTS</strong></span>
+                                <span>Perdedor: <strong class="pts-badge loss">-10 PTS</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="rule-card">
+                            <div class="rule-card-title">
+                                <span>🎾 JOGO DE 3 GAMES</span>
+                            </div>
+                            <div class="rule-card-body">
+                                <span>Vencedor: <strong class="pts-badge win">+25 PTS</strong></span>
+                                <span>Perdedor: <strong class="pts-badge loss">-5 PTS</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="rule-card">
+                            <div class="rule-card-title">
+                                <span>🎾 JOGO DE 4 GAMES</span>
+                            </div>
+                            <div class="rule-card-body">
+                                <span>Vencedor: <strong class="pts-badge win">+30 PTS</strong></span>
+                                <span>Perdedor: <strong class="pts-badge loss">-5 PTS</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="rule-card warning-card">
+                            <div class="rule-card-title" style="color: var(--warning);">
+                                <span>⚠️ REGRA SEMANAL</span>
+                            </div>
+                            <div class="rule-card-body" style="color: #ffffff;">
+                                É proibido jogar mais de 1 vez com o mesmo adversário na semana.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- REGRAS E Módulos -->
+                    <div class="items-grid">
+                        <div class="item-card">
+                            <div class="item-head">
+                                <span class="item-num">1</span>
+                                <span class="item-title">Botão Add</span>
+                            </div>
+                            <ul>
+                                <li>Clique rápido: Cadastra novo jogador.</li>
+                                <li>Clique longo: Gerencia, edita e exclui jogadores existentes.</li>
+                            </ul>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-head">
+                                <span class="item-num">2</span>
+                                <span class="item-title">Jogador na Tabela</span>
+                            </div>
+                            <ul>
+                                <li>Clique no nome: Seleciona para a partida.</li>
+                                <li>Sistema verifica se a dupla já jogou na semana atual.</li>
+                            </ul>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-head">
+                                <span class="item-num">3</span>
+                                <span class="item-title">Posição do Jogador</span>
+                            </div>
+                            <ul>
+                                <li>Clique no número amarelo da posição para editar o nome direto na tabela.</li>
+                            </ul>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-head">
+                                <span class="item-num">4</span>
+                                <span class="item-title">Painel de Ranking</span>
+                            </div>
+                            <ul>
+                                <li>Ordenação automática por Pontos.</li>
+                                <li>Ícone de câmera exposto para compartilhar imagem do Ranking.</li>
+                            </ul>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-head">
+                                <span class="item-num">5</span>
+                                <span class="item-title">Botão Histórico</span>
+                            </div>
+                            <ul>
+                                <li>Clique rápido: Exibe/oculta o histórico.</li>
+                                <li>Use o seletor para filtrar por jogador e o ✕ para desfazer um jogo (pede senha).</li>
+                                <li>Clique longo: Abre o painel de Backup, Exportação e Restauração TXT.</li>
+                            </ul>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-head">
+                                <span class="item-num">6</span>
+                                <span class="item-title">Botão Semana</span>
+                            </div>
+                            <ul>
+                                <li>Clique rápido: Mostra jogos da semana (encerra sozinha toda segunda-feira).</li>
+                                <li>Clique longo: Abre este Mini Manual.</li>
+                            </ul>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-head">
+                                <span class="item-num">7</span>
+                                <span class="item-title">Slots Jogador 1 e 2</span>
+                            </div>
+                            <ul>
+                                <li>Exibe jogadores selecionados.</li>
+                                <li>Clique no slot para remover jogador.</li>
+                            </ul>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-head">
+                                <span class="item-num">8</span>
+                                <span class="item-title">Botão Confirmar</span>
+                            </div>
+                            <ul>
+                                <li>Valida os placares permitidos.</li>
+                                <li>Exige confirmação dupla para salvar.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- LEGENDA -->
+                    <div class="legend-box">
+                        <div class="legend-title">Legenda da Tabela</div>
+                        <div class="legend-grid">
+                            <div class="legend-item"><strong>J:</strong> Jogos</div>
+                            <div class="legend-item"><strong>V:</strong> Vitórias</div>
+                            <div class="legend-item"><strong>Gg:</strong> Games Ganhos</div>
+                            <div class="legend-item"><strong>Gp:</strong> Games Perdidos</div>
+                            <div class="legend-item"><strong>PTS:</strong> Pontuação</div>
+                            <div class="legend-item"><strong>Evol:</strong> Evolução</div>
+                        </div>
+                    </div>
+
+                    <footer>Ranking Zona Sul Tênis • 2026</footer>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./config.js"></script>
+    <script>
+        // ESTADO GLOBAL DO APP
+        function lerJSON(chave, padrao) {
+            try { const v = JSON.parse(localStorage.getItem(chave)); return Array.isArray(v) ? v : padrao; }
+            catch (e) { console.error('Dados corrompidos em', chave, e); return padrao; }
+        }
+        let jogadores = lerJSON('zs_jogadores', []);
+        let historicoJogos = lerJSON('zs_historico', []);
+        let hallDaFama = lerJSON('zs_hall', []);
+        let histPosicoes = lerJSON('zs_posicoes', []);
+        let contadorJogos = parseInt(localStorage.getItem('zs_contador')) || (historicoJogos.length + 1);
+        let semanaRef = localStorage.getItem('zs_semana_ref');
+        let filtroJogadorId = '';
+        const MAX_NOME = 20;
+
+        function esc(texto) {
+            return String(texto).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Segunda-feira da semana de "data" no formato AAAA-MM-DD
+        function segundaDaSemana(data = new Date()) {
+            const d = new Date(data.getFullYear(), data.getMonth(), data.getDate());
+            d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // Encerra a semana automaticamente quando começa uma nova segunda-feira. Retorna true se virou.
+        // Guarda, ao fim de cada semana, o campeão (Hall da Fama) e a posição de cada jogador
+        function registrarFimDeSemana(sem) {
+            const ativos = jogadores.filter(j => j.status !== 'abandonou');
+            if (!ativos.length || !sem) return;
+            const posicoes = {};
+            let p = 1;
+            jogadores.forEach(j => { if (j.status !== 'abandonou') posicoes[j.id] = p++; });
+            histPosicoes = histPosicoes.filter(h => h.semana !== sem);
+            histPosicoes.push({ semana: sem, posicoes });
+            const camp = ativos.filter(j => j.variacaoSemana > 0).sort((x, y) => y.variacaoSemana - x.variacaoSemana)[0];
+            hallDaFama = hallDaFama.filter(h => h.semana !== sem);
+            if (camp) hallDaFama.push({ semana: sem, id: camp.id, nome: camp.nome, pts: camp.variacaoSemana });
+        }
+
+        function verificarViradaSemana() {
+            const atual = segundaDaSemana();
+            if (!semanaRef) {
+                semanaRef = atual;
+                salvarEstadoLocal();
+                return false;
+            }
+            if (semanaRef < atual) {
+                ordenarJogadores(jogadores);
+                let pp = 1;
+                jogadores.forEach(j => { j.posAnt = j.status === 'abandonou' ? null : pp++; });
+                registrarFimDeSemana(semanaRef);
+                historicoJogos.forEach(j => { j.isSemanaAtual = false; });
+                jogadores.forEach(j => { j.variacaoSemana = 0; });
+                semanaRef = atual;
+                salvarEstadoLocal();
+                return true;
+            }
+            return false;
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && document.body.classList.contains('app-active') && verificarViradaSemana()) {
+                renderizarTabela();
+                if (abaAtiva) renderizarSubPainel(abaAtiva);
+            }
+        });
+
+        let jogadoresSelecionados = [];
+        let abaAtiva = null;
+        let histTimer = null;
+        let addTimer = null;
+        let semanaTimer = null;
+        let isLongPressAdd = false;
+        let isLongPressSemana = false;
+        let jogadorEmEdicaoId = null;
+
+        // VARIÁVEIS PARA O FLUXO DE CONFIRMAÇÃO EM 2 ETAPAS (AUMENTADO PARA 6 SEGUNDOS)
+        let aguardandoSegundaConfirmacao = false;
+        let timerConfirmacao = null;
+        let tempoRestante = 6;
+        let intervalContagem = null;
+
+        function salvarEstadoLocal() {
+            try {
+                localStorage.setItem('zs_jogadores', JSON.stringify(jogadores));
+                localStorage.setItem('zs_historico', JSON.stringify(historicoJogos));
+                localStorage.setItem('zs_contador', contadorJogos.toString());
+                if (semanaRef) localStorage.setItem('zs_semana_ref', semanaRef);
+                localStorage.setItem('zs_hall', JSON.stringify(hallDaFama));
+                localStorage.setItem('zs_posicoes', JSON.stringify(histPosicoes));
+            } catch (e) {
+                mostrarToast('⚠️ Não foi possível salvar no aparelho. Exporte um backup!', 5000);
+            }
+        }
+
+        function formatarIdJogo(numero) { return `#${String(numero).padStart(2, '0')}`; }
+
+        function dispararVibracao() {
+            if ('vibrate' in navigator) navigator.vibrate(50);
+        }
+
+        function obterDataHoraAtualFormatada() {
+            const agora = new Date();
+            const dia = String(agora.getDate()).padStart(2, '0');
+            const mes = String(agora.getMonth() + 1).padStart(2, '0');
+            const horas = String(agora.getHours()).padStart(2, '0');
+            const minutos = String(agora.getMinutes()).padStart(2, '0');
+            return `${dia}/${mes} às ${horas}:${minutos}`;
+        }
+
+        function garantirFullscreen() {
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                const elem = document.documentElement;
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen().catch(() => {});
+                } else if (elem.webkitRequestFullscreen) {
+                    elem.webkitRequestFullscreen();
+                }
+            }
+        }
+
+        function jogadorExiste(nome, ignorarId = null) {
+            const nomeNormalizado = nome.trim().toLowerCase();
+            return jogadores.some(j => j.id !== ignorarId && j.nome.trim().toLowerCase() === nomeNormalizado);
+        }
+
+        function validarDigitoUnico(input) {
+            input.value = input.value.replace(/[^0-7]/g, '');
+            if (input.value.length > 1) {
+                input.value = input.value.charAt(0);
+            }
+            if (aguardandoSegundaConfirmacao) {
+                cancelarEstadoConfirmacao();
+            }
+        }
+
+        function iniciarAplicativo() {
+            garantirFullscreen();
+            document.getElementById('landingScreen').style.display = 'none';
+            document.getElementById('dashboardScreen').style.display = 'flex';
+            document.body.classList.add('app-active');
+
+            verificarViradaSemana();
+            renderizarTabela();
+            configurarCompartilhamentos();
+            melhorarAcessibilidade();
+            lembrarBackup();
+            configurarEventosHist();
+            configurarEventosAdd();
+            configurarEventosSemana();
+        }
+
+        function ordenarJogadores(lista) {
+            return lista.sort((a, b) => {
+                if (a.status === 'abandonou' && b.status !== 'abandonou') return 1;
+                if (a.status !== 'abandonou' && b.status === 'abandonou') return -1;
+
+                if (b.pontosTotais !== a.pontosTotais) return b.pontosTotais - a.pontosTotais;
+
+                const saldoA = a.ptsGanhos - a.ptsPerdidos;
+                const saldoB = b.ptsGanhos - b.ptsPerdidos;
+                if (saldoB !== saldoA) return saldoB - saldoA;
+
+                if (b.vitorias !== a.vitorias) return b.vitorias - a.vitorias;
+
+                return a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+            });
+        }
+
+        function renderizarTabela() {
+            ordenarJogadores(jogadores);
+
+            const tbody = document.getElementById('rankingTableBody');
+            tbody.innerHTML = '';
+
+            if (jogadores.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 14px; color: var(--text-muted);">Nenhum jogador cadastrado. Clique no botão 'Add' para começar.</td></tr>`;
+                return;
+            }
+
+            let posicaoAtiva = 1;
+
+            jogadores.forEach((jogador) => {
+                const tr = document.createElement('tr');
+                tr.className = 'player-row';
+                
+                if (jogador.status === 'abandonou') {
+                    tr.classList.add('abandoned-row');
+                }
+
+                if (jogadoresSelecionados.some(p => p.id === jogador.id)) {
+                    tr.classList.add('selected-for-match');
+                }
+
+                tr.onclick = (e) => {
+                    if (e.target.classList.contains('badge-pos')) return;
+                    selecionarJogador(jogador);
+                };
+
+                let indicadorClass = 'trend-neutral';
+                let indicadorTexto = '0';
+                if (jogador.variacaoSemana > 0) {
+                    indicadorClass = 'trend-up';
+                    indicadorTexto = `▲+${jogador.variacaoSemana}`;
+                } else if (jogador.variacaoSemana < 0) {
+                    indicadorClass = 'trend-down';
+                    indicadorTexto = `▼${jogador.variacaoSemana}`;
+                }
+
+                const posNum = jogador.status === 'abandonou' ? null : posicaoAtiva++;
+                const posExibicao = posNum ? `${posNum}º` : '-';
+                const posClass = (posNum && posNum <= 3 && jogador.jogos > 0) ? ` pos-${posNum}` : '';
+
+                tr.innerHTML = `
+                    <td class="col-pos"><span class="badge-pos${posClass}" role="button" tabindex="0" onclick="abrirModalEditarJogadorPos(${jogador.id}, event)" title="Editar nome do jogador">${posExibicao}</span>${setaPos(jogador, posNum)}</td>
+                    <td class="col-jogador player-name">${esc(jogador.nome)} ${jogador.status === 'abandonou' ? '(Aba.)' : ''}<button class="ficha-btn" aria-label="Ficha de ${esc(jogador.nome)}" onclick="abrirFicha(${jogador.id}, event)">ⓘ</button></td>
+                    <td>${jogador.jogos}</td>
+                    <td><strong>${jogador.vitorias}</strong></td>
+                    <td>${jogador.ptsGanhos}</td>
+                    <td>${jogador.ptsPerdidos}</td>
+                    <td><strong>${jogador.pontosTotais}</strong></td>
+                    <td class="${indicadorClass}">${indicadorTexto}</td>
+                `;
+
+                tbody.appendChild(tr);
+            });
+        }
+
+        // EDITAR JOGADOR AO CLICAR NA POSIÇÃO AMARELA
+        function abrirModalEditarJogadorPos(id, event) {
+            if (event) event.stopPropagation();
+            if (!pedirSenha('Digite a senha para editar o nome do jogador:')) return;
+            dispararVibracao();
+            const jogador = jogadores.find(j => j.id === id);
+            if (!jogador) return;
+
+            jogadorEmEdicaoId = id;
+            const input = document.getElementById('editPosPlayerName');
+            input.value = jogador.nome;
+            document.getElementById('editPlayerPosModal').style.display = 'flex';
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function fecharModalEditarJogadorPos() {
+            document.getElementById('editPlayerPosModal').style.display = 'none';
+            jogadorEmEdicaoId = null;
+            garantirFullscreen();
+        }
+
+        function salvarNomeJogadorPos() {
+            garantirFullscreen();
+            const input = document.getElementById('editPosPlayerName');
+            const novoNome = input.value.trim().slice(0, MAX_NOME);
+
+            if (!novoNome) return;
+
+            if (jogadorExiste(novoNome, jogadorEmEdicaoId)) {
+                falarAviso("Jogador já cadastrado");
+                return;
+            }
+
+            const jogador = jogadores.find(j => j.id === jogadorEmEdicaoId);
+            if (jogador) {
+                aplicarNovoNome(jogador, novoNome);
+                renderizarTabela();
+                fecharModalEditarJogadorPos();
+                dispararVibracao();
+                falarAviso(`Nome alterado para ${novoNome}`);
+            }
+        }
+
+        // Renomeia o jogador e propaga o novo nome para histórico, slots e painéis abertos
+        function aplicarNovoNome(jogador, novoNome) {
+            jogador.nome = novoNome;
+            historicoJogos.forEach(j => {
+                if (j.vencedorId === jogador.id) j.vencedor = novoNome;
+                if (j.perdedorId === jogador.id) j.perdedor = novoNome;
+            });
+            salvarEstadoLocal();
+            atualizarPainelJogo();
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+        }
+
+        // Botão com clique rápido e toque longo (800 ms)
+        function configurarPressLongo(id, aoLongo, aoClique) {
+            const btn = document.getElementById(id);
+            let timer = null;
+            let longo = false;
+            let fimToque = 0;
+
+            const iniciar = () => {
+                longo = false;
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    longo = true;
+                    dispararVibracao();
+                    aoLongo();
+                }, 800);
+            };
+            const cancelar = () => clearTimeout(timer);
+
+            btn.addEventListener('mousedown', () => {
+                if (Date.now() - fimToque < 700) return; // ignora mouse emulado após toque
+                iniciar();
+            });
+            btn.addEventListener('mouseup', cancelar);
+            btn.addEventListener('mouseleave', cancelar);
+            btn.addEventListener('touchstart', iniciar, { passive: true });
+            btn.addEventListener('touchend', () => { fimToque = Date.now(); cancelar(); });
+            btn.addEventListener('touchcancel', cancelar);
+            btn.addEventListener('contextmenu', e => e.preventDefault());
+            btn.addEventListener('click', () => {
+                if (longo) { longo = false; return; }
+                aoClique();
+            });
+        }
+
+        // CONFIGURAÇÃO DO BOTÃO ADD
+        function configurarEventosAdd() {
+            configurarPressLongo('btnAdd', abrirModalGerenciarJogadores, () => {
+                dispararVibracao();
+                abrirModalAdicionarJogador();
+            });
+        }
+
+        function abrirModalAdicionarJogador() {
+            document.getElementById('quickPlayerName').value = '';
+            document.getElementById('addPlayerModal').style.display = 'flex';
+            setTimeout(() => document.getElementById('quickPlayerName').focus(), 100);
+        }
+
+        function fecharModalAdicionarJogador() {
+            document.getElementById('addPlayerModal').style.display = 'none';
+            garantirFullscreen();
+        }
+
+        function confirmarNovoJogadorRapido() {
+            garantirFullscreen();
+            const input = document.getElementById('quickPlayerName');
+            const nome = input.value.trim().slice(0, MAX_NOME);
+
+            if (nome !== '') {
+                if (jogadorExiste(nome)) {
+                    falarAviso("Jogador já cadastrado");
+                    return;
+                }
+
+                jogadores.push({
+                    id: Date.now(),
+                    nome: nome,
+                    jogos: 0,
+                    vitorias: 0,
+                    ptsGanhos: 0,
+                    ptsPerdidos: 0,
+                    pontosTotais: 0,
+                    variacaoSemana: 0,
+                    status: 'ativo'
+                });
+                salvarEstadoLocal();
+                renderizarTabela();
+                fecharModalAdicionarJogador();
+                dispararVibracao();
+                falarAviso(`${nome} Adicionado`);
+            }
+        }
+
+        function abrirModalGerenciarJogadores() {
+            if (!pedirSenha('Digite a senha para gerenciar jogadores:')) return;
+            renderizarListaGerenciarJogadores();
+            document.getElementById('managePlayersModal').style.display = 'flex';
+        }
+
+        function fecharModalGerenciarJogadores() {
+            document.getElementById('managePlayersModal').style.display = 'none';
+            salvarEstadoLocal();
+            renderizarTabela();
+            garantirFullscreen();
+        }
+
+        function renderizarListaGerenciarJogadores() {
+            const container = document.getElementById('playersManageList');
+            container.innerHTML = '';
+
+            if (jogadores.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 10px;">Nenhum jogador cadastrado.</div>`;
+                return;
+            }
+
+            jogadores.forEach((jogador) => {
+                const div = document.createElement('div');
+                div.className = 'player-manage-item';
+
+                const isAbandonou = jogador.status === 'abandonou';
+
+                div.innerHTML = `
+                    <input type="text" value="${esc(jogador.nome)}" maxlength="20" onchange="atualizarNomeJogador(${jogador.id}, this)">
+                    <div class="player-manage-actions">
+                        <button class="btn-sm ${isAbandonou ? 'btn-status-abandoned' : 'btn-status-active'}" onclick="alternarStatusJogador(${jogador.id})">
+                            ${isAbandonou ? 'Abandonou' : 'Ativo'}
+                        </button>
+                        <button class="btn-sm" style="background-color: var(--danger); color:#fff;" onclick="excluirJogador(${jogador.id})">✕</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function atualizarNomeJogador(id, inputElement) {
+            const jogador = jogadores.find(j => j.id === id);
+            if (!jogador) return;
+
+            const novoNome = inputElement.value.trim().slice(0, MAX_NOME);
+
+            if (novoNome === '' || novoNome === jogador.nome) {
+                inputElement.value = jogador.nome;
+                return;
+            }
+
+            if (jogadorExiste(novoNome, id)) {
+                falarAviso("Jogador já cadastrado");
+                inputElement.value = jogador.nome;
+                return;
+            }
+
+            aplicarNovoNome(jogador, novoNome);
+            inputElement.value = novoNome;
+        }
+
+        function alternarStatusJogador(id) {
+            const jogador = jogadores.find(j => j.id === id);
+            if (jogador) {
+                jogador.status = jogador.status === 'abandonou' ? 'ativo' : 'abandonou';
+                salvarEstadoLocal();
+                renderizarListaGerenciarJogadores();
+            }
+        }
+
+        function excluirJogador(id) {
+            const temJogos = historicoJogos.some(j => j.vencedorId === id || j.perdedorId === id);
+            const jogador = jogadores.find(j => j.id === id);
+
+            if (temJogos || (jogador && jogador.jogos > 0)) {
+                alert('Este jogador possui jogos registrados e não pode ser excluído.\nMarque-o como "Abandonou" para tirá-lo do ranking.');
+                return;
+            }
+
+            if (confirm("Deseja realmente excluir este jogador?")) {
+                jogadores = jogadores.filter(j => j.id !== id);
+                jogadoresSelecionados = jogadoresSelecionados.filter(j => j.id !== id);
+                salvarEstadoLocal();
+                renderizarListaGerenciarJogadores();
+                atualizarPainelJogo();
+            }
+        }
+
+        // CONFIGURAÇÃO DO BOTÃO HIST
+        function configurarEventosHist() {
+            configurarPressLongo('btnHist', abrirModalDataBackup, () => toggleSubPainel('hist'));
+        }
+
+        function abrirModalDataBackup() {
+            const status = document.getElementById('backupStatus');
+            const url = window.RANKING_CONFIG && window.RANKING_CONFIG.backupUrl;
+            const ultima = localStorage.getItem('zs_backup_oficial_data');
+            if (status) {
+                if (ultima) status.textContent = `Último backup oficial importado: ${new Date(ultima).toLocaleString('pt-BR')}`;
+                else if (url) status.textContent = 'Backup oficial configurado. Importe a versão mais recente antes de começar o dia.';
+                else status.textContent = 'Configure o link RAW do dados.json em config.js.';
+            }
+            document.getElementById('dataBackupModal').style.display = 'flex';
+        }
+
+        function fecharModalDataBackup() {
+            document.getElementById('dataBackupModal').style.display = 'none';
+            garantirFullscreen();
+        }
+
+        // CONFIGURAÇÃO DO BOTÃO SEMANA (CLIQUE RÁPIDO VS CLIQUE LONGO)
+        function configurarEventosSemana() {
+            configurarPressLongo('btnSemana', abrirModalMiniManual, () => toggleSubPainel('semana'));
+        }
+
+        function abrirModalMiniManual() {
+            document.getElementById('miniManualModal').style.display = 'flex';
+        }
+
+        function fecharModalMiniManual() {
+            document.getElementById('miniManualModal').style.display = 'none';
+            garantirFullscreen();
+        }
+
+        // EXPORTAR & RESTAURAR BACKUP
+        function montarPayloadBackup() {
+            return {
+                v: "2026.1",
+                dataExportacao: new Date().toISOString(),
+                jogadores: jogadores,
+                historicoJogos: historicoJogos,
+                contadorJogos: contadorJogos,
+                semanaRef: semanaRef,
+                temporada: '2026',
+                regras: REGRAS_PONTUACAO,
+                ordem: ordenarJogadores([...jogadores]).map(j => j.id),
+                hallDaFama: hallDaFama,
+                historicoPosicoes: histPosicoes
+            };
+        }
+
+        async function exportarBackupTXT() {
+            dispararVibracao();
+            const payload = montarPayloadBackup();
+            try { localStorage.setItem('zs_ultimo_backup', String(Date.now())); } catch (e) {}
+            const nome = `Backup_Ranking_ZS_${obterDataHoraAtualFormatada().replace(/[/ :]/g, '_')}.txt`;
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+            const arquivo = new File([blob], nome, { type: 'text/plain' });
+
+            // No iPhone, a folha nativa permite salvar em Arquivos ou compartilhar.
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+                try {
+                    await navigator.share({ files: [arquivo], title: 'Backup Ranking Zona Sul' });
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = nome; a.style.display = 'none';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        function normalizarJogador(j) {
+            const n = v => Number(v) || 0;
+            return {
+                id: n(j.id), nome: String(j.nome ?? ''), jogos: n(j.jogos), vitorias: n(j.vitorias),
+                ptsGanhos: n(j.ptsGanhos), ptsPerdidos: n(j.ptsPerdidos), pontosTotais: n(j.pontosTotais),
+                variacaoSemana: n(j.variacaoSemana), posAnt: j.posAnt == null ? null : n(j.posAnt), status: j.status === 'abandonou' ? 'abandonou' : 'ativo'
+            };
+        }
+
+        function normalizarJogo(j) {
+            const n = v => Number(v) || 0;
+            return {
+                idJogo: String(j.idJogo ?? ''), data: String(j.data ?? ''),
+                vencedor: String(j.vencedor ?? ''), vencedorId: n(j.vencedorId), ptsGanhos: n(j.ptsGanhos),
+                perdedor: String(j.perdedor ?? ''), perdedorId: n(j.perdedorId), ptsPerdidos: n(j.ptsPerdidos),
+                placar: String(j.placar ?? ''), isSemanaAtual: !!j.isSemanaAtual
+            };
+        }
+
+        function guardarBackupAntesDeSubstituir() {
+            try {
+                localStorage.setItem('zs_backup_pre_importacao', JSON.stringify(montarPayloadBackup()));
+                return true;
+            } catch (e) {
+                alert('Não foi possível preservar uma cópia dos dados atuais. Libere espaço no armazenamento e tente novamente.');
+                return false;
+            }
+        }
+
+        function exportarBackupAnterior() {
+            const salvo = localStorage.getItem('zs_backup_pre_importacao');
+            if (!salvo) { mostrarToast('Ainda não existe cópia anterior a uma importação.', 4000); return; }
+            const blob = new Blob([salvo], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `Backup_Anterior_Ranking_ZS_${Date.now()}.txt`;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        function validarFormatoBackup(data) {
+            return !!(data && Array.isArray(data.jogadores) && Array.isArray(data.historicoJogos));
+        }
+
+        function aplicarBackup(data, origem = 'arquivo') {
+            if (!validarFormatoBackup(data)) throw new Error('Formato de arquivo inválido.');
+            const dataBackup = data.dataExportacao ? new Date(data.dataExportacao) : null;
+            const dataLabel = dataBackup && !Number.isNaN(dataBackup.getTime()) ? dataBackup.toLocaleString('pt-BR') : 'data não informada';
+            const aviso = `Origem: ${origem}\nData do backup: ${dataLabel}\n\nSubstituir os dados atuais (${jogadores.length} jogadores, ${historicoJogos.length} jogos) pelo backup (${data.jogadores.length} jogadores, ${data.historicoJogos.length} jogos)?\n\nEsta ação não pode ser desfeita.`;
+            if (!confirm(aviso)) return false;
+
+            const ultimaImportacao = localStorage.getItem('zs_backup_oficial_data') || '';
+            if (origem.includes('GitHub') && ultimaImportacao && data.dataExportacao && data.dataExportacao < ultimaImportacao) {
+                if (!confirm('ATENÇÃO: este backup é mais antigo que o último backup oficial importado neste aparelho. Deseja continuar mesmo assim?')) return false;
+            }
+            // Guarda snapshot recuperável no próprio aparelho antes de substituir.
+            if (!guardarBackupAntesDeSubstituir()) return false;
+            jogadores = data.jogadores.map(normalizarJogador);
+            historicoJogos = data.historicoJogos.map(normalizarJogo);
+            contadorJogos = parseInt(data.contadorJogos, 10) || (historicoJogos.length + 1);
+            semanaRef = /^\d{4}-\d{2}-\d{2}$/.test(data.semanaRef || '') ? data.semanaRef : segundaDaSemana();
+            hallDaFama = Array.isArray(data.hallDaFama) ? data.hallDaFama : [];
+            histPosicoes = Array.isArray(data.historicoPosicoes) ? data.historicoPosicoes : [];
+            jogadoresSelecionados = [];
+            cancelarEstadoConfirmacao();
+            verificarViradaSemana();
+            salvarEstadoLocal();
+            renderizarTabela();
+            atualizarPainelJogo();
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+            fecharModalDataBackup();
+            try {
+                localStorage.setItem('zs_backup_oficial_data', data.dataExportacao || '');
+                localStorage.setItem('zs_backup_oficial_origem', origem);
+            } catch (e) {}
+            alert('Dados restaurados com sucesso!');
+            return true;
+        }
+
+        function restaurarBackupTXT(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            if (!pedirSenha('Digite a senha para restaurar o backup:')) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try { aplicarBackup(JSON.parse(e.target.result), file.name); }
+                catch (err) { alert(err.message || 'Erro ao ler o arquivo de backup.'); }
+            };
+            reader.onerror = () => alert('Não foi possível ler o arquivo selecionado.');
+            reader.readAsText(file);
+        }
+
+        async function baixarBackupOficial() {
+            const status = document.getElementById('backupStatus');
+            const url = window.RANKING_CONFIG && window.RANKING_CONFIG.backupUrl;
+            if (!url || !/^https:\/\//i.test(url)) {
+                status.textContent = 'Configure backupUrl em config.js com o link RAW do dados.json do GitHub.';
+                mostrarToast('Falta configurar o endereço do dados.json oficial.', 5000);
+                return;
+            }
+            if (!pedirSenha('Digite a senha para importar o backup oficial:')) return;
+            status.textContent = 'Baixando backup oficial…';
+            try {
+                const resposta = await fetch(url, { cache: 'no-store' });
+                if (!resposta.ok) throw new Error(`GitHub respondeu ${resposta.status}.`);
+                const dados = await resposta.json();
+                if (!validarFormatoBackup(dados)) throw new Error('O arquivo remoto não tem o formato esperado.');
+                const aplicado = aplicarBackup(dados, 'GitHub — dados.json');
+                status.textContent = aplicado ? `Backup oficial importado: ${new Date(dados.dataExportacao || Date.now()).toLocaleString('pt-BR')}` : 'Importação cancelada.';
+            } catch (err) {
+                status.textContent = 'Falha ao baixar o backup oficial.';
+                alert(`Não foi possível importar o dados.json.\n${err.message}\n\nVerifique a URL e a conexão com a internet.`);
+            }
+        }
+
+        const SENHA_ADMIN = "JaPa2026";
+
+        function pedirSenha(mensagem) {
+            const senha = prompt(mensagem);
+            if (senha === null) return false;
+            if (senha === SENHA_ADMIN) return true;
+            alert("Senha incorreta!");
+            return false;
+        }
+
+        async function solicitarResetJogosEPontos() {
+            if (!pedirSenha("Digite a senha para apagar TODOS os jogos e pontos (os jogadores serão mantidos):")) return;
+            await exportarBackupTXT();
+
+            jogadores.forEach(j => {
+                j.jogos = 0;
+                j.vitorias = 0;
+                j.ptsGanhos = 0;
+                j.ptsPerdidos = 0;
+                j.pontosTotais = 0;
+                j.variacaoSemana = 0;
+            });
+            historicoJogos = [];
+            contadorJogos = 1;
+            semanaRef = segundaDaSemana();
+            jogadoresSelecionados = [];
+            document.getElementById('score1').value = '';
+            document.getElementById('score2').value = '';
+
+            cancelarEstadoConfirmacao();
+            salvarEstadoLocal();
+            renderizarTabela();
+            atualizarPainelJogo();
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+            fecharModalDataBackup();
+            alert("Jogos e pontos resetados. Os jogadores foram mantidos.");
+        }
+
+        async function solicitarLimpezaGeral() {
+            if (pedirSenha("Digite a senha para resetar TODOS os dados do app:")) {
+                await exportarBackupTXT();
+                localStorage.clear();
+                jogadores = [];
+                historicoJogos = [];
+                contadorJogos = 1;
+                semanaRef = segundaDaSemana();
+                jogadoresSelecionados = [];
+
+                salvarEstadoLocal();
+                renderizarTabela();
+                atualizarPainelJogo();
+                fecharModalDataBackup();
+                alert("Todos os dados foram resetados!");
+            }
+        }
+
+        // COMPARTILHAMENTO
+        function configurarCompartilhamentos() {
+            document.getElementById('btnPrintShare').addEventListener('click', async () => {
+                dispararVibracao();
+                const elemento = document.getElementById('rankingPanelToCapture');
+                const dataHoraStr = obterDataHoraAtualFormatada();
+                const legenda = `Confira a classificação atualizada do Ranking Zona Sul!\n📊 Gerado em ${dataHoraStr}`;
+                await compartilharImagemElemento(elemento, 'Ranking_Zona_Sul.png', legenda);
+            });
+
+            document.getElementById('btnSubPanelShare').addEventListener('click', async () => {
+                dispararVibracao();
+                if (modoEdicaoJogos) alternarModoEdicao();
+                const dataHoraStr = obterDataHoraAtualFormatada();
+
+                if (abaAtiva === 'semana') {
+                    const elemento = document.getElementById('subPanel');
+                    const legenda = `Confira os jogos realizados nesta semana no Ranking Zona Sul!\n🎾 Gerado em ${dataHoraStr}`;
+                    await compartilharImagemElemento(elemento, 'Jogos_Da_Semana.png', legenda);
+                } else if (abaAtiva === 'hist') {
+                    compartilharHistoricoGeralTXT(dataHoraStr);
+                }
+            });
+        }
+
+        async function compartilharImagemElemento(elemento, nomeArquivo, mensagemTexto) {
+            try {
+                await carregarHtml2Canvas();
+                const canvas = await html2canvas(elemento, {
+                    backgroundColor: '#1a2328',
+                    scale: 2,
+                    ignoreElements: el => el.classList && ['btn-print-trigger', 'btn-close-panel', 'btn-undo', 'hist-filter', 'btn-hist-semanas', 'btn-add-jogo-sem', 'btn-add-jogo-acc'].some(c => el.classList.contains(c))
+                });
+                canvas.toBlob(async (blob) => {
+                    if (!blob) return;
+                    const arquivo = new File([blob], nomeArquivo, { type: 'image/png' });
+
+                    if (navigator.share && navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+                        await navigator.share({ files: [arquivo], title: 'Ranking Zona Sul', text: mensagemTexto }).catch(() => {});
+                    } else {
+                        alert("Navegador não suporta compartilhamento direto de imagens");
+                    }
+                }, 'image/png');
+            } catch (err) {
+                console.error('Erro na captura:', err);
+            }
+        }
+
+        async function compartilharHistoricoGeralTXT(dataHoraStr) {
+            let conteudoTxt = `=====================================\n`;
+            conteudoTxt += `   RANKING ZONA SUL - HISTÓRICO GERAL\n`;
+            conteudoTxt += `   Gerado em ${dataHoraStr}\n`;
+            conteudoTxt += `=====================================\n\n`;
+
+            if (historicoJogos.length === 0) {
+                conteudoTxt += `Nenhum jogo registrado até o momento.\n`;
+            } else {
+                historicoJogos.forEach(j => {
+                    conteudoTxt += `${j.idJogo} | ${j.data}\n`;
+                    conteudoTxt += `   Vencedor: ${j.vencedor} (+${j.ptsGanhos} pts)\n`;
+                    conteudoTxt += `   Perdedor: ${j.perdedor} (${j.ptsPerdidos} pts)\n`;
+                    conteudoTxt += `   Placar: ${j.placar}\n`;
+                    conteudoTxt += `-------------------------------------\n`;
+                });
+            }
+
+            const blob = new Blob([conteudoTxt], { type: 'text/plain;charset=utf-8' });
+            const arquivoTxt = new File([blob], 'Historico_Geral.txt', { type: 'text/plain' });
+
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: [arquivoTxt] })) {
+                await navigator.share({ files: [arquivoTxt], title: 'Histórico Geral', text: `Relatório de jogos` }).catch(() => {});
+            } else {
+                alert("Navegador não suporta compartilhamento de TXT");
+            }
+        }
+
+        function jaJogaramNaSemana(id1, id2) {
+            return historicoJogos.some(j => 
+                j.isSemanaAtual && 
+                ((j.vencedorId === id1 && j.perdedorId === id2) || (j.vencedorId === id2 && j.perdedorId === id1))
+            );
+        }
+
+        function selecionarJogador(jogador) {
+            garantirFullscreen();
+            if (jogador.status === 'abandonou') {
+                falarAviso("Jogador com status Abandonou");
+                return;
+            }
+
+            dispararVibracao();
+            cancelarEstadoConfirmacao();
+
+            const index = jogadoresSelecionados.findIndex(p => p.id === jogador.id);
+            let adicionado = false;
+
+            if (index > -1) {
+                jogadoresSelecionados.splice(index, 1);
+            } else {
+                if (jogadoresSelecionados.length === 0) {
+                    jogadoresSelecionados.push(jogador);
+                    adicionado = true;
+                } else {
+                    const primeiroJogador = jogadoresSelecionados[0];
+                    if (jaJogaramNaSemana(primeiroJogador.id, jogador.id)) {
+                        falarAviso("Estes jogadores já jogaram entre si esta semana");
+                        return;
+                    }
+
+                    if (jogadoresSelecionados.length === 1) {
+                        jogadoresSelecionados.push(jogador);
+                    } else {
+                        jogadoresSelecionados[1] = jogador;
+                    }
+                    adicionado = true;
+                }
+            }
+
+            atualizarPainelJogo();
+            renderizarTabela();
+            if (adicionado) falarAviso(jogador.nome);
+        }
+
+        function limparSlot(slotIndex) {
+            dispararVibracao();
+            cancelarEstadoConfirmacao();
+            if (jogadoresSelecionados[slotIndex]) {
+                jogadoresSelecionados.splice(slotIndex, 1);
+                atualizarPainelJogo();
+                renderizarTabela();
+            }
+        }
+
+        function atualizarPainelJogo() {
+            atualizarPendentes();
+            const slot1 = document.getElementById('slotPlayer1');
+            const slot2 = document.getElementById('slotPlayer2');
+
+            if (jogadoresSelecionados[0]) {
+                slot1.textContent = jogadoresSelecionados[0].nome;
+                slot1.classList.add('selected');
+            } else {
+                slot1.textContent = "Jogador 1";
+                slot1.classList.remove('selected');
+            }
+
+            if (jogadoresSelecionados[1]) {
+                slot2.textContent = jogadoresSelecionados[1].nome;
+                slot2.classList.add('selected');
+            } else {
+                slot2.textContent = "Jogador 2";
+                slot2.classList.remove('selected');
+            }
+        }
+
+        function falarResultado(vencedor, ptsGanhos, perdedor, ptsPerdidos, placar) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const textoParaFalar = `${vencedor} mais ${ptsGanhos}, x, ${perdedor} ${ptsPerdidos}, placar ${placar.replace('x', ' a ')}`;
+                const utterance = new SpeechSynthesisUtterance(textoParaFalar);
+                utterance.lang = 'pt-BR';
+                utterance.rate = 1.0;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function falarAviso(texto) {
+            mostrarToast(texto);
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(texto);
+                utterance.lang = 'pt-BR';
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Tabela única de pontuação: games vencidos pelo vencedor -> pontos
+        const REGRAS_PONTUACAO = {
+            3: { vencedor: 25, perdedor: -5 },
+            4: { vencedor: 30, perdedor: -5 },
+            5: { vencedor: 30, perdedor: -5 },
+            6: { vencedor: 50, perdedor: -10 },
+            7: { vencedor: 50, perdedor: -10 }
+        };
+
+        function calcularPontosPartida(maxGames) {
+            const regra = REGRAS_PONTUACAO[maxGames];
+            return regra ? { ptsVencedor: regra.vencedor, ptsPerdedor: regra.perdedor } : null;
+        }
+
+        function ePlacarValido(s1, s2) {
+            const v = Math.max(s1, s2);
+            const p = Math.min(s1, s2);
+
+            if (v === 3 || v === 4 || v === 6) return p >= 0 && p < v;
+            if (v === 5) return p === 3 || p === 4;
+            if (v === 7) return p === 5 || p === 6;
+            return false;
+        }
+
+        function cancelarEstadoConfirmacao() {
+            if (timerConfirmacao) clearTimeout(timerConfirmacao);
+            if (intervalContagem) clearInterval(intervalContagem);
+            aguardandoSegundaConfirmacao = false;
+
+            const btnConfirmar = document.getElementById('btnConfirmar');
+            btnConfirmar.classList.remove('pending-confirm');
+            btnConfirmar.textContent = 'Confirmar';
+        }
+
+        function salvarJogo() {
+            dispararVibracao();
+
+            if (aguardandoSegundaConfirmacao) {
+                efetivarSalvarJogo();
+                return;
+            }
+
+            if (jogadoresSelecionados.length < 2) {
+                falarAviso("Selecione dois jogadores");
+                return;
+            }
+
+            const val1 = document.getElementById('score1').value.trim();
+            const val2 = document.getElementById('score2').value.trim();
+
+            if (val1 === '' || val2 === '') {
+                falarAviso("Informe o resultado correto");
+                return;
+            }
+
+            const score1 = parseInt(val1, 10);
+            const score2 = parseInt(val2, 10);
+
+            if (!ePlacarValido(score1, score2)) {
+                falarAviso("Placar Final de jogo Inválido, não corresponde a um jogo de 3, 4 ou 6 games válidos para pontuar no Ranking.");
+                return;
+            }
+
+            const p1 = jogadoresSelecionados[0];
+            const p2 = jogadoresSelecionados[1];
+            const maxGames = Math.max(score1, score2);
+            const { ptsVencedor, ptsPerdedor: ptsPerdedorVal } = calcularPontosPartida(maxGames);
+
+            if (!lerDataEntrada()) { falarAviso('Data inválida. Use dia/mês, ex: 05/03'); return; }
+
+            let nomeVencedor, nomePerdedor, placarStr;
+            if (score1 > score2) {
+                nomeVencedor = p1.nome;
+                nomePerdedor = p2.nome;
+                placarStr = `${score1}x${score2}`;
+            } else {
+                nomeVencedor = p2.nome;
+                nomePerdedor = p1.nome;
+                placarStr = `${score2}x${score1}`;
+            }
+
+            falarResultado(nomeVencedor, ptsVencedor, nomePerdedor, ptsPerdedorVal, placarStr);
+
+            aguardandoSegundaConfirmacao = true;
+            tempoRestante = 6;
+
+            const previa = `${nomeVencedor} +${ptsVencedor} × ${nomePerdedor} ${ptsPerdedorVal} (${placarStr})`;
+            const textoBotao = () => `${previa}\nSalvar (${tempoRestante}s)`;
+
+            const btnConfirmar = document.getElementById('btnConfirmar');
+            btnConfirmar.classList.add('pending-confirm');
+            btnConfirmar.textContent = textoBotao();
+
+            intervalContagem = setInterval(() => {
+                tempoRestante--;
+                if (tempoRestante > 0) {
+                    btnConfirmar.textContent = textoBotao();
+                }
+            }, 1000);
+
+            timerConfirmacao = setTimeout(() => {
+                cancelarEstadoConfirmacao();
+            }, 6000);
+        }
+
+        function efetivarSalvarJogo() {
+            const val1 = document.getElementById('score1').value.trim();
+            const val2 = document.getElementById('score2').value.trim();
+            const score1 = parseInt(val1, 10);
+            const score2 = parseInt(val2, 10);
+
+            const p1 = jogadoresSelecionados[0];
+            const p2 = jogadoresSelecionados[1];
+
+            const maxGames = Math.max(score1, score2);
+            const { ptsVencedor, ptsPerdedor: ptsPerdedorVal } = calcularPontosPartida(maxGames);
+
+            p1.jogos += 1;
+            p2.jogos += 1;
+            p1.ptsGanhos += score1;
+            p1.ptsPerdidos += score2;
+            p2.ptsGanhos += score2;
+            p2.ptsPerdidos += score1;
+
+            let nomeVencedor, idVencedor, nomePerdedor, idPerdedor, placarStr;
+
+            if (score1 > score2) {
+                p1.vitorias += 1;
+                p1.pontosTotais += ptsVencedor;
+                p1.variacaoSemana += ptsVencedor;
+                p2.pontosTotais += ptsPerdedorVal;
+                p2.variacaoSemana += ptsPerdedorVal;
+                
+                nomeVencedor = p1.nome; idVencedor = p1.id;
+                nomePerdedor = p2.nome; idPerdedor = p2.id;
+                placarStr = `${score1}x${score2}`;
+            } else {
+                p2.vitorias += 1;
+                p2.pontosTotais += ptsVencedor;
+                p2.variacaoSemana += ptsVencedor;
+                p1.pontosTotais += ptsPerdedorVal;
+                p1.variacaoSemana += ptsPerdedorVal;
+
+                nomeVencedor = p2.nome; idVencedor = p2.id;
+                nomePerdedor = p1.nome; idPerdedor = p1.id;
+                placarStr = `${score2}x${score1}`;
+            }
+
+            const dataStr = lerDataEntrada() || hojeStr();
+
+            const idJogoAtual = formatarIdJogo(contadorJogos++);
+
+            historicoJogos.unshift({
+                idJogo: idJogoAtual,
+                data: dataStr,
+                vencedor: nomeVencedor,
+                vencedorId: idVencedor,
+                ptsGanhos: ptsVencedor,
+                perdedor: nomePerdedor,
+                perdedorId: idPerdedor,
+                ptsPerdidos: ptsPerdedorVal,
+                placar: placarStr,
+                isSemanaAtual: true
+            });
+
+            ajustarSemanaJogoNovo(historicoJogos[0]);
+            salvarEstadoLocal();
+            cancelarEstadoConfirmacao();
+
+            jogadoresSelecionados = [];
+            document.getElementById('score1').value = '';
+            document.getElementById('score2').value = '';
+
+            atualizarPainelJogo();
+            renderizarTabela();
+
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+        }
+
+        let modoHistoricoSemanas = false;
+        let semanaExpandidaChave = null;
+
+        function alternarHistoricoSemanas() {
+            dispararVibracao();
+            modoHistoricoSemanas = !modoHistoricoSemanas;
+            document.getElementById('btnHistSemanas').classList.toggle('active', modoHistoricoSemanas);
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+        }
+
+        function obterFaixaSemana(segundaISO) {
+            const [ano, mes, dia] = segundaISO.split('-').map(Number);
+            const ini = new Date(ano, mes - 1, dia);
+            const fim = new Date(ano, mes - 1, dia + 6);
+            const fmt = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+            return `${fmt(ini)} a ${fmt(fim)}`;
+        }
+
+        function toggleSubPainel(tipo) {
+            dispararVibracao();
+            const subPanel = document.getElementById('subPanel');
+            const btnHist = document.getElementById('btnHist');
+            const btnSemana = document.getElementById('btnSemana');
+            const btnHistSemanas = document.getElementById('btnHistSemanas');
+            const btnAddJogoSemana = document.getElementById('btnAddJogoSemana');
+
+            if (abaAtiva === tipo) {
+                fecharSubPainel();
+                return;
+            }
+
+            abaAtiva = tipo;
+            modoHistoricoSemanas = false;
+            semanaExpandidaChave = null;
+            btnHistSemanas.classList.remove('active');
+            subPanel.style.display = 'block';
+
+            if (tipo === 'hist') {
+                btnHist.classList.add('active');
+                btnSemana.classList.remove('active');
+                btnHistSemanas.style.display = 'none';
+                btnAddJogoSemana.style.display = 'none';
+                document.getElementById('subPanelTitle').textContent = "Histórico de Jogos (Geral)";
+            } else {
+                btnSemana.classList.add('active');
+                btnHist.classList.remove('active');
+                btnHistSemanas.style.display = 'inline-block';
+                btnAddJogoSemana.style.display = 'inline-block';
+                document.getElementById('subPanelTitle').textContent = "Jogos da Semana";
+            }
+
+            renderizarSubPainel(tipo);
+        }
+
+        function fecharSubPainel() {
+            document.getElementById('subPanel').style.display = 'none';
+            document.getElementById('btnHist').classList.remove('active');
+            document.getElementById('btnSemana').classList.remove('active');
+            const btnHistSemanas = document.getElementById('btnHistSemanas');
+            if (btnHistSemanas) {
+                btnHistSemanas.style.display = 'none';
+                btnHistSemanas.classList.remove('active');
+            }
+            const btnAddJogoSemana = document.getElementById('btnAddJogoSemana');
+            if (btnAddJogoSemana) {
+                btnAddJogoSemana.style.display = 'none';
+            }
+            abaAtiva = null;
+            modoHistoricoSemanas = false;
+            semanaExpandidaChave = null;
+            filtroJogadorId = '';
+            if (modoEdicaoJogos) alternarModoEdicao();
+        }
+
+        function aplicarFiltroJogador(valor) {
+            filtroJogadorId = valor;
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+        }
+
+        function renderizarSubPainel(tipo) {
+            const container = document.getElementById('historyListContainer');
+            const seletor = document.getElementById('filtroJogador');
+            container.innerHTML = '';
+
+            if (filtroJogadorId && !jogadores.some(j => String(j.id) === filtroJogadorId)) filtroJogadorId = '';
+
+            seletor.innerHTML = '';
+            const optTodos = document.createElement('option');
+            optTodos.value = '';
+            optTodos.textContent = 'Todos os jogadores';
+            seletor.appendChild(optTodos);
+            [...jogadores]
+                .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }))
+                .forEach(j => {
+                    const opt = document.createElement('option');
+                    opt.value = String(j.id);
+                    opt.textContent = j.nome;
+                    seletor.appendChild(opt);
+                });
+            seletor.value = filtroJogadorId;
+
+            const criarItemJogo = (j) => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'game-history-item';
+
+                const strGanhos = j.ptsGanhos > 0 ? `+${j.ptsGanhos}` : `${j.ptsGanhos}`;
+                const strPerdidos = j.ptsPerdidos > 0 ? `-${j.ptsPerdidos}` : `${j.ptsPerdidos}`;
+
+                itemDiv.innerHTML = `
+                    <span class="hist-id">${esc(j.idJogo)}</span>
+                    <span class="hist-data">${esc(j.data)}</span>
+                    <span class="hist-vencedor">${esc(j.vencedor)}</span>
+                    <span class="hist-pts-ganhos">${esc(strGanhos)}</span>
+                    <span style="color:var(--text-muted);">x</span>
+                    <span class="hist-perdedor">${esc(j.perdedor)}</span>
+                    <span class="hist-pts-perdidos">${esc(strPerdidos)}</span>
+                    <span class="hist-placar">(${esc(j.placar)})</span>
+                `;
+
+                if (modoEdicaoJogos) {
+                    itemDiv.classList.add('editavel');
+                    itemDiv.onclick = () => abrirModalEditarJogo(j.idJogo);
+                }
+
+                const btnDesfazer = document.createElement('button');
+                btnDesfazer.type = 'button';
+                btnDesfazer.className = 'btn-undo';
+                btnDesfazer.textContent = '✕';
+                btnDesfazer.title = 'Desfazer jogo';
+                btnDesfazer.setAttribute('aria-label', `Desfazer jogo ${j.idJogo}`);
+                btnDesfazer.onclick = (ev) => { ev.stopPropagation(); desfazerJogo(j.idJogo); };
+                itemDiv.appendChild(btnDesfazer);
+
+                return itemDiv;
+            };
+
+            const jogadorFiltrado = jogadores.find(j => String(j.id) === filtroJogadorId);
+
+            if (tipo === 'semana' && modoHistoricoSemanas) {
+                const tituloBase = 'Histórico de Semanas';
+                document.getElementById('subPanelTitle').textContent = jogadorFiltrado ? `${tituloBase} - ${jogadorFiltrado.nome}` : tituloBase;
+
+                const jogosFiltrados = filtroJogadorId
+                    ? historicoJogos.filter(j => String(j.vencedorId) === filtroJogadorId || String(j.perdedorId) === filtroJogadorId)
+                    : historicoJogos;
+
+                if (jogosFiltrados.length === 0) {
+                    container.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 10px;">Nenhum jogo registrado.</div>`;
+                    return;
+                }
+
+                const gruposMap = new Map();
+                jogosFiltrados.forEach(j => {
+                    const seg = j.isSemanaAtual ? (semanaRef || segundaDaSemana()) : segundaDaSemana(dataDoJogo(j.data));
+                    if (!gruposMap.has(seg)) gruposMap.set(seg, []);
+                    gruposMap.get(seg).push(j);
+                });
+
+                const chavesOrdenadas = Array.from(gruposMap.keys()).sort((a, b) => b.localeCompare(a));
+
+                chavesOrdenadas.forEach(seg => {
+                    const jogosDaFaixa = gruposMap.get(seg);
+                    const accItem = document.createElement('div');
+                    accItem.className = 'semana-accordion-item';
+                    if (semanaExpandidaChave === seg) accItem.classList.add('open');
+
+                    const header = document.createElement('div');
+                    header.className = 'semana-accordion-header';
+                    const isAtual = seg === (semanaRef || segundaDaSemana());
+                    const labelAtual = isAtual ? ' (Atual)' : '';
+                    const seta = semanaExpandidaChave === seg ? '▲' : '▼';
+                    header.innerHTML = `
+                        <span class="sem-faixa">📅 ${esc(obterFaixaSemana(seg))}${labelAtual}</span>
+                        <span class="sem-meta">${jogosDaFaixa.length} ${jogosDaFaixa.length === 1 ? 'jogo' : 'jogos'} <button type="button" class="btn-add-jogo-acc" title="Adicionar jogo nesta semana">+Jogo</button> <span>${seta}</span></span>
+                    `;
+                    const btnAddAcc = header.querySelector('.btn-add-jogo-acc');
+                    if (btnAddAcc) {
+                        btnAddAcc.onclick = (ev) => {
+                            ev.stopPropagation();
+                            abrirModalAdicionarJogoManual(seg);
+                        };
+                    }
+                    header.onclick = () => {
+                        dispararVibracao();
+                        semanaExpandidaChave = (semanaExpandidaChave === seg) ? null : seg;
+                        renderizarSubPainel('semana');
+                    };
+
+                    const body = document.createElement('div');
+                    body.className = 'semana-accordion-body';
+                    jogosDaFaixa.forEach(j => body.appendChild(criarItemJogo(j)));
+
+                    accItem.appendChild(header);
+                    accItem.appendChild(body);
+                    container.appendChild(accItem);
+                });
+                return;
+            }
+
+            const base = tipo === 'semana' ? historicoJogos.filter(j => j.isSemanaAtual) : historicoJogos;
+            const lista = filtroJogadorId
+                ? base.filter(j => String(j.vencedorId) === filtroJogadorId || String(j.perdedorId) === filtroJogadorId)
+                : base;
+
+            const tituloBase = tipo === 'semana' ? 'Jogos da Semana' : 'Histórico de Jogos (Geral)';
+            document.getElementById('subPanelTitle').textContent = jogadorFiltrado ? `${tituloBase} - ${jogadorFiltrado.nome}` : tituloBase;
+
+            if (lista.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 10px;">Nenhum jogo registrado.</div>`;
+                return;
+            }
+
+            lista.forEach(j => {
+                container.appendChild(criarItemJogo(j));
+            });
+        }
+
+        // ===== EDITAR JOGO (aba Histórico / Semana) =====
+        let modoEdicaoJogos = false;
+        let jogoEmEdicaoId = null;
+
+        function alternarModoEdicao() {
+            modoEdicaoJogos = !modoEdicaoJogos;
+            document.getElementById('btnSubPanelEdit').classList.toggle('btn-edit-active', modoEdicaoJogos);
+            document.getElementById('editHint').style.display = modoEdicaoJogos ? 'block' : 'none';
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+        }
+
+        function preencherSelectJogadores(select, idSelecionado) {
+            select.innerHTML = '';
+            const vazio = document.createElement('option');
+            vazio.value = '';
+            vazio.textContent = 'Selecione...';
+            select.appendChild(vazio);
+            [...jogadores]
+                .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }))
+                .forEach(j => {
+                    const opt = document.createElement('option');
+                    opt.value = String(j.id);
+                    opt.textContent = j.nome;
+                    select.appendChild(opt);
+                });
+            select.value = jogadores.some(j => j.id === idSelecionado) ? String(idSelecionado) : '';
+        }
+
+        function abrirModalEditarJogo(idJogo) {
+            dispararVibracao();
+            const jogo = historicoJogos.find(j => j.idJogo === idJogo);
+            if (!jogo) return;
+            jogoEmEdicaoId = idJogo;
+
+            const [gv, gp] = String(jogo.placar).split('x').map(Number);
+            document.getElementById('editGameTitle').textContent = `Editar Jogo ${jogo.idJogo}`;
+            document.getElementById('editGameData').value = jogo.data;
+            preencherSelectJogadores(document.getElementById('editGameJog1'), jogo.vencedorId);
+            preencherSelectJogadores(document.getElementById('editGameJog2'), jogo.perdedorId);
+            document.getElementById('editGameScore1').value = String(gv);
+            document.getElementById('editGameScore2').value = String(gp);
+            document.getElementById('editGameModal').style.display = 'flex';
+        }
+
+        let semanaAlvoManual = null;
+
+        function dataPertenceASemana(dataStr, segundaISO) {
+            if (!segundaISO) return true;
+            return segundaDaSemana(dataDoJogo(dataStr)) === segundaISO;
+        }
+
+        function dataSugeridaParaSemana(segundaISO) {
+            if (!segundaISO) return hojeStr();
+            const atual = segundaDaSemana();
+            if (segundaISO === atual) return hojeStr();
+            const [ano, mes, dia] = segundaISO.split('-').map(Number);
+            const ini = new Date(ano, mes - 1, dia);
+            const fim = new Date(ano, mes - 1, dia + 6);
+            const hoje = new Date();
+            const hojeSemHora = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+            const escolhida = (hojeSemHora >= ini && hojeSemHora <= fim) ? hojeSemHora : fim;
+            return `${String(escolhida.getDate()).padStart(2, '0')}/${String(escolhida.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function reindexarHistoricoCronologico() {
+            const total = historicoJogos.length;
+            historicoJogos.forEach((jogo, idx) => {
+                jogo.idJogo = formatarIdJogo(total - idx);
+            });
+            contadorJogos = total + 1;
+        }
+
+        function inserirJogoNaPosicaoDaSemana(novoJogo, segundaAlvo) {
+            const semAtual = semanaRef || segundaDaSemana();
+            const semJogo = segundaAlvo || segundaDaSemana(dataDoJogo(novoJogo.data));
+
+            if (!historicoJogos.length) {
+                historicoJogos.push(novoJogo);
+                reindexarHistoricoCronologico();
+                return;
+            }
+
+            let ultimoIdxMesmaSemana = -1;
+            let ultimoIdxSemanaPosterior = -1;
+
+            for (let i = 0; i < historicoJogos.length; i++) {
+                const j = historicoJogos[i];
+                const jSem = j.isSemanaAtual ? semAtual : segundaDaSemana(dataDoJogo(j.data));
+                if (jSem === semJogo && ultimoIdxMesmaSemana === -1) {
+                    ultimoIdxMesmaSemana = i;
+                }
+                if (jSem > semJogo) {
+                    ultimoIdxSemanaPosterior = i;
+                }
+            }
+
+            let insertIndex;
+            if (ultimoIdxMesmaSemana !== -1) {
+                insertIndex = ultimoIdxMesmaSemana;
+            } else if (ultimoIdxSemanaPosterior !== -1) {
+                insertIndex = ultimoIdxSemanaPosterior + 1;
+            } else {
+                insertIndex = 0;
+            }
+
+            historicoJogos.splice(insertIndex, 0, novoJogo);
+            reindexarHistoricoCronologico();
+        }
+
+        function preencherSelectJogadoresAtivos(select) {
+            select.innerHTML = '';
+            const vazio = document.createElement('option');
+            vazio.value = '';
+            vazio.textContent = 'Selecione...';
+            select.appendChild(vazio);
+            [...jogadores]
+                .filter(j => j.status !== 'abandonou')
+                .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }))
+                .forEach(j => {
+                    const opt = document.createElement('option');
+                    opt.value = String(j.id);
+                    opt.textContent = j.nome;
+                    select.appendChild(opt);
+                });
+        }
+
+        function abrirModalAdicionarJogoManual(segundaAlvo = null) {
+            dispararVibracao();
+            const ativos = jogadores.filter(j => j.status !== 'abandonou');
+            if (ativos.length < 2) {
+                falarAviso("Cadastre pelo menos dois jogadores ativos");
+                return;
+            }
+            semanaAlvoManual = segundaAlvo || (semanaRef || segundaDaSemana());
+            const semAtual = semanaRef || segundaDaSemana();
+            const rotulo = `Semana ${obterFaixaSemana(semanaAlvoManual)}${semanaAlvoManual === semAtual ? ' (Atual)' : ''}`;
+            document.getElementById('manualGameTitle').textContent = 'Adicionar Jogo na Semana';
+            document.getElementById('manualGameWeekInfo').textContent = rotulo;
+            document.getElementById('manualGameData').value = dataSugeridaParaSemana(semanaAlvoManual);
+            preencherSelectJogadoresAtivos(document.getElementById('manualGameJog1'));
+            preencherSelectJogadoresAtivos(document.getElementById('manualGameJog2'));
+            document.getElementById('manualGameScore1').value = '';
+            document.getElementById('manualGameScore2').value = '';
+            document.getElementById('addManualGameModal').style.display = 'flex';
+        }
+
+        function fecharModalAdicionarJogoManual() {
+            document.getElementById('addManualGameModal').style.display = 'none';
+            semanaAlvoManual = null;
+            garantirFullscreen();
+        }
+
+        function salvarJogoManual() {
+            const dataStr = document.getElementById('manualGameData').value.trim();
+            const id1 = document.getElementById('manualGameJog1').value;
+            const id2 = document.getElementById('manualGameJog2').value;
+            const v1 = document.getElementById('manualGameScore1').value.trim();
+            const v2 = document.getElementById('manualGameScore2').value.trim();
+
+            if (!dataDiaMesValida(dataStr)) { falarAviso("Data inválida. Use dia e mês, por exemplo 05/03"); return; }
+            if (semanaAlvoManual && !dataPertenceASemana(dataStr, semanaAlvoManual)) {
+                falarAviso(`A data ${dataStr} não pertence à semana ${obterFaixaSemana(semanaAlvoManual)}`);
+                return;
+            }
+            if (!id1 || !id2) { falarAviso("Selecione os dois jogadores"); return; }
+            if (id1 === id2) { falarAviso("Os jogadores devem ser diferentes"); return; }
+            if (v1 === '' || v2 === '') { falarAviso("Informe o resultado correto"); return; }
+
+            const s1 = parseInt(v1, 10), s2 = parseInt(v2, 10);
+            if (!ePlacarValido(s1, s2)) {
+                falarAviso("Placar Final de jogo Inválido, não corresponde a um placar válido para pontuar no Ranking.");
+                return;
+            }
+
+            const p1 = jogadores.find(j => String(j.id) === id1);
+            const p2 = jogadores.find(j => String(j.id) === id2);
+            if (!p1 || !p2) { falarAviso("Jogador não encontrado"); return; }
+
+            const semAtual = semanaRef || segundaDaSemana();
+            const semAlvo = semanaAlvoManual || segundaDaSemana(dataDoJogo(dataStr));
+            const naSemanaAtual = (semAlvo === semAtual) && dataNaSemanaAtual(dataStr);
+
+            const repetido = historicoJogos.some(j => {
+                const jSem = j.isSemanaAtual ? semAtual : segundaDaSemana(dataDoJogo(j.data));
+                return jSem === semAlvo &&
+                    ((j.vencedorId === p1.id && j.perdedorId === p2.id) || (j.vencedorId === p2.id && j.perdedorId === p1.id));
+            });
+            if (repetido) { falarAviso("Estes jogadores já jogaram entre si nesta semana"); return; }
+
+            if (!pedirSenha(`Digite a senha para adicionar o jogo (${p1.nome} ${s1}x${s2} ${p2.nome}):`)) return;
+
+            const { ptsVencedor, ptsPerdedor } = calcularPontosPartida(Math.max(s1, s2));
+            const [venc, perd, gv, gp] = s1 > s2 ? [p1, p2, s1, s2] : [p2, p1, s2, s1];
+
+            aplicarEfeitoJogo(venc, perd, gv, gp, ptsVencedor, ptsPerdedor, naSemanaAtual);
+
+            const novoJogo = {
+                idJogo: '',
+                data: dataStr,
+                vencedor: venc.nome,
+                vencedorId: venc.id,
+                ptsGanhos: ptsVencedor,
+                perdedor: perd.nome,
+                perdedorId: perd.id,
+                ptsPerdidos: ptsPerdedor,
+                placar: `${gv}x${gp}`,
+                isSemanaAtual: naSemanaAtual
+            };
+
+            inserirJogoNaPosicaoDaSemana(novoJogo, semAlvo);
+            if (modoHistoricoSemanas) {
+                semanaExpandidaChave = semAlvo;
+            }
+
+            salvarEstadoLocal();
+            fecharModalAdicionarJogoManual();
+            atualizarPainelJogo();
+            renderizarTabela();
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+            dispararVibracao();
+            falarResultado(venc.nome, ptsVencedor, perd.nome, ptsPerdedor, `${gv}x${gp}`);
+        }
+
+        function fecharModalEditarJogo() {
+            document.getElementById('editGameModal').style.display = 'none';
+            jogoEmEdicaoId = null;
+            garantirFullscreen();
+        }
+
+        function dataDiaMesValida(str) {
+            const m = /^(\d{2})\/(\d{2})$/.exec(str);
+            if (!m) return false;
+            const dia = +m[1], mes = +m[2];
+            if (mes < 1 || mes > 12 || dia < 1) return false;
+            const diasNoMes = new Date(2024, mes, 0).getDate(); // 2024 = bissexto: aceita 29/02
+            return dia <= diasNoMes;
+        }
+
+        // Desfaz o efeito de um jogo nos jogadores, mantendo o jogo no histórico
+        function estornarEfeitoJogo(jogo) {
+            const venc = jogadores.find(p => p.id === jogo.vencedorId);
+            const perd = jogadores.find(p => p.id === jogo.perdedorId);
+            const [gv, gp] = String(jogo.placar).split('x').map(Number);
+            if (venc) {
+                venc.jogos = Math.max(0, venc.jogos - 1);
+                venc.vitorias = Math.max(0, venc.vitorias - 1);
+                venc.ptsGanhos -= gv || 0;
+                venc.ptsPerdidos -= gp || 0;
+                venc.pontosTotais -= jogo.ptsGanhos;
+                if (jogo.isSemanaAtual) venc.variacaoSemana -= jogo.ptsGanhos;
+            }
+            if (perd) {
+                perd.jogos = Math.max(0, perd.jogos - 1);
+                perd.ptsGanhos -= gp || 0;
+                perd.ptsPerdidos -= gv || 0;
+                perd.pontosTotais -= jogo.ptsPerdidos;
+                if (jogo.isSemanaAtual) perd.variacaoSemana -= jogo.ptsPerdidos;
+            }
+        }
+
+        // Aplica um resultado (vencedor/perdedor) nos jogadores
+        function aplicarEfeitoJogo(venc, perd, gv, gp, ptsV, ptsP, semanaAtual) {
+            venc.jogos += 1; perd.jogos += 1;
+            venc.vitorias += 1;
+            venc.ptsGanhos += gv; venc.ptsPerdidos += gp;
+            perd.ptsGanhos += gp; perd.ptsPerdidos += gv;
+            venc.pontosTotais += ptsV; perd.pontosTotais += ptsP;
+            if (semanaAtual) { venc.variacaoSemana += ptsV; perd.variacaoSemana += ptsP; }
+        }
+
+        function salvarEdicaoJogo() {
+            const jogo = historicoJogos.find(j => j.idJogo === jogoEmEdicaoId);
+            if (!jogo) { fecharModalEditarJogo(); return; }
+
+            const dataStr = document.getElementById('editGameData').value.trim();
+            const id1 = document.getElementById('editGameJog1').value;
+            const id2 = document.getElementById('editGameJog2').value;
+            const v1 = document.getElementById('editGameScore1').value.trim();
+            const v2 = document.getElementById('editGameScore2').value.trim();
+
+            if (!dataDiaMesValida(dataStr)) { falarAviso("Data inválida. Use dia e mês, por exemplo 05/03"); return; }
+            if (!id1 || !id2) { falarAviso("Selecione os dois jogadores"); return; }
+            if (id1 === id2) { falarAviso("Os jogadores devem ser diferentes"); return; }
+            if (v1 === '' || v2 === '') { falarAviso("Informe o resultado correto"); return; }
+
+            const s1 = parseInt(v1, 10), s2 = parseInt(v2, 10);
+            if (!ePlacarValido(s1, s2)) {
+                falarAviso("Placar Final de jogo Inválido, não corresponde a um jogo de 3, 4 ou 6 games válidos para pontuar no Ranking.");
+                return;
+            }
+
+            const p1 = jogadores.find(j => String(j.id) === id1);
+            const p2 = jogadores.find(j => String(j.id) === id2);
+            if (!p1 || !p2) { falarAviso("Jogador não encontrado"); return; }
+
+            const novaSemana = dataNaSemanaAtual(dataStr);
+            const repetido = novaSemana && historicoJogos.some(j => j !== jogo && j.isSemanaAtual &&
+                ((j.vencedorId === p1.id && j.perdedorId === p2.id) || (j.vencedorId === p2.id && j.perdedorId === p1.id)));
+            if (repetido) { falarAviso("Estes jogadores já jogaram entre si nesta semana"); return; }
+
+            if (!pedirSenha(`Digite a senha para salvar a edição do jogo ${jogo.idJogo}:`)) return;
+
+            const { ptsVencedor, ptsPerdedor } = calcularPontosPartida(Math.max(s1, s2));
+            const [venc, perd, gv, gp] = s1 > s2 ? [p1, p2, s1, s2] : [p2, p1, s2, s1];
+
+            estornarEfeitoJogo(jogo);
+            aplicarEfeitoJogo(venc, perd, gv, gp, ptsVencedor, ptsPerdedor, novaSemana);
+
+            jogo.data = dataStr; jogo.isSemanaAtual = novaSemana;
+            jogo.vencedor = venc.nome; jogo.vencedorId = venc.id;
+            jogo.perdedor = perd.nome; jogo.perdedorId = perd.id;
+            jogo.ptsGanhos = ptsVencedor; jogo.ptsPerdidos = ptsPerdedor;
+            jogo.placar = `${gv}x${gp}`;
+
+            salvarEstadoLocal();
+            fecharModalEditarJogo();
+            renderizarTabela();
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+            dispararVibracao();
+            falarAviso("Jogo atualizado");
+        }
+
+        // Desfaz um jogo: devolve pontos e estatísticas aos dois jogadores (pede senha)
+        function desfazerJogo(idJogo) {
+            const idx = historicoJogos.findIndex(j => j.idJogo === idJogo);
+            if (idx < 0) return;
+            const jogo = historicoJogos[idx];
+
+            if (!pedirSenha(`Digite a senha para desfazer o jogo ${jogo.idJogo} (${jogo.vencedor} x ${jogo.perdedor}, ${jogo.placar}):`)) return;
+
+            const venc = jogadores.find(p => p.id === jogo.vencedorId);
+            const perd = jogadores.find(p => p.id === jogo.perdedorId);
+            const [gamesVenc, gamesPerd] = String(jogo.placar).split('x').map(Number);
+
+            if (venc) {
+                venc.jogos = Math.max(0, venc.jogos - 1);
+                venc.vitorias = Math.max(0, venc.vitorias - 1);
+                venc.ptsGanhos -= gamesVenc || 0;
+                venc.ptsPerdidos -= gamesPerd || 0;
+                venc.pontosTotais -= jogo.ptsGanhos;
+                if (jogo.isSemanaAtual) venc.variacaoSemana -= jogo.ptsGanhos;
+            }
+            if (perd) {
+                perd.jogos = Math.max(0, perd.jogos - 1);
+                perd.ptsGanhos -= gamesPerd || 0;
+                perd.ptsPerdidos -= gamesVenc || 0;
+                perd.pontosTotais -= jogo.ptsPerdidos;
+                if (jogo.isSemanaAtual) perd.variacaoSemana -= jogo.ptsPerdidos;
+            }
+
+            historicoJogos.splice(idx, 1);
+            reindexarHistoricoCronologico();
+            salvarEstadoLocal();
+            cancelarEstadoConfirmacao();
+            renderizarTabela();
+            if (abaAtiva) renderizarSubPainel(abaAtiva);
+            dispararVibracao();
+            falarAviso("Jogo desfeito");
+        }
+
+        // ===== NOVOS RECURSOS =====
+        let toastTimer = null;
+        function mostrarToast(texto, ms = 2800) {
+            const t = document.getElementById('toast');
+            if (!t) return;
+            t.textContent = texto; t.style.display = 'block';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { t.style.display = 'none'; }, ms);
+        }
+
+        let h2cPromise = null;
+        function carregarHtml2Canvas() {
+            if (window.html2canvas) return Promise.resolve();
+            if (!h2cPromise) h2cPromise = new Promise((ok, erro) => {
+                const sc = document.createElement('script');
+                sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+                sc.onload = ok; sc.onerror = () => { h2cPromise = null; erro(new Error('html2canvas')); };
+                document.head.appendChild(sc);
+            });
+            return h2cPromise;
+        }
+
+        function fecharModal(id) { document.getElementById(id).style.display = 'none'; }
+        function abrirMenu() { dispararVibracao(); document.getElementById('menuModal').style.display = 'flex'; }
+
+        function melhorarAcessibilidade() {
+            document.querySelectorAll('.modal-overlay').forEach(m => { m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); });
+            document.querySelectorAll('.btn-print-trigger').forEach(e => {
+                e.setAttribute('role', 'button'); e.tabIndex = 0;
+                e.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); e.click(); } });
+            });
+            document.addEventListener('keydown', ev => {
+                if (ev.key !== 'Escape') return;
+                document.querySelectorAll('.modal-overlay').forEach(m => { if (m.style.display === 'flex') m.style.display = 'none'; });
+                jogoEmEdicaoId = null;
+            });
+        }
+
+        function lembrarBackup() {
+            let ultimo = 0;
+            try { ultimo = Number(localStorage.getItem('zs_ultimo_backup')) || 0; } catch (e) {}
+            if (historicoJogos.length && Date.now() - ultimo > 7 * 86400000) {
+                mostrarToast('💾 Faz mais de 7 dias sem backup. Use ⋯ > Backup e dados.', 6000);
+            }
+        }
+
+        function hojeStr() { const h = new Date(); return `${String(h.getDate()).padStart(2, '0')}/${String(h.getMonth() + 1).padStart(2, '0')}`; }
+        function dataDoJogo(str) {
+            const [d, m] = str.split('/').map(Number);
+            const h = new Date();
+            let dt = new Date(h.getFullYear(), m - 1, d);
+            if (dt > new Date(h.getFullYear(), h.getMonth(), h.getDate() + 1)) dt = new Date(h.getFullYear() - 1, m - 1, d);
+            return dt;
+        }
+        function dataNaSemanaAtual(str) { return segundaDaSemana(dataDoJogo(str)) === segundaDaSemana(); }
+        function lerDataEntrada() {
+            const v = document.getElementById('dataJogo').value.trim();
+            if (!v) return hojeStr();
+            return dataDiaMesValida(v) ? v : null;
+        }
+        function ajustarSemanaJogoNovo(jogo) {
+            const semana = dataNaSemanaAtual(jogo.data);
+            jogo.isSemanaAtual = semana;
+            if (!semana) {
+                const v = jogadores.find(p => p.id === jogo.vencedorId), d = jogadores.find(p => p.id === jogo.perdedorId);
+                if (v) v.variacaoSemana -= jogo.ptsGanhos;
+                if (d) d.variacaoSemana -= jogo.ptsPerdidos;
+            }
+            document.getElementById('dataJogo').value = '';
+        }
+
+        function atualizarPendentes() {
+            const el = document.getElementById('pendentes');
+            if (!el) return;
+            el.innerHTML = '';
+            if (jogadoresSelecionados.length !== 1) { el.style.display = 'none'; return; }
+            const a = jogadoresSelecionados[0];
+            const livres = jogadores.filter(j => j.id !== a.id && j.status !== 'abandonou' && !jaJogaramNaSemana(a.id, j.id));
+            el.style.display = 'block';
+            el.appendChild(document.createTextNode(livres.length ? 'Ainda não jogou esta semana com:' : 'Já jogou com todos esta semana 🎉'));
+            livres.forEach(j => {
+                const b = document.createElement('button');
+                b.className = 'chip'; b.textContent = j.nome;
+                b.onclick = () => selecionarJogador(j);
+                el.appendChild(b);
+            });
+        }
+
+        function setaPos(jogador, posNum) {
+            if (!posNum || jogador.posAnt == null) return '';
+            const d = jogador.posAnt - posNum;
+            if (d > 0) return `<small class="seta trend-up">▲${d}</small>`;
+            if (d < 0) return `<small class="seta trend-down">▼${-d}</small>`;
+            return '';
+        }
+
+        function estatisticasJogador(id) {
+            const jogos = historicoJogos.filter(j => j.vencedorId === id || j.perdedorId === id).slice().reverse();
+            let seq = 0, melhor = 0; const h2h = {}, forma = [];
+            jogos.forEach(j => {
+                const v = j.vencedorId === id, op = v ? j.perdedorId : j.vencedorId;
+                seq = v ? seq + 1 : 0; melhor = Math.max(melhor, seq); forma.push(v);
+                (h2h[op] = h2h[op] || { v: 0, d: 0 })[v ? 'v' : 'd']++;
+            });
+            return { total: jogos.length, seq, melhor, forma: forma.slice(-5), h2h };
+        }
+
+        function abrirFicha(id, ev) {
+            if (ev) ev.stopPropagation();
+            dispararVibracao();
+            const jog = jogadores.find(j => j.id === id);
+            if (!jog) return;
+            const st = estatisticasJogador(id);
+            const derrotas = jog.jogos - jog.vitorias;
+            const pct = jog.jogos ? Math.round(jog.vitorias * 100 / jog.jogos) : 0;
+            const nomeDe = oid => esc((jogadores.find(j => j.id === Number(oid)) || { nome: '(removido)' }).nome);
+            const ativos = jogadores.filter(j => j.status !== 'abandonou' && j.id !== id);
+            const lider = jogadores.filter(j => j.status !== 'abandonou')[0];
+            const selos = [];
+            if (st.total >= 1) selos.push('🎯 Estreou');
+            if (st.total >= 10) selos.push('🔟 10 jogos');
+            if (st.melhor >= 3) selos.push(`🔥 ${st.melhor} vitórias seguidas`);
+            if (st.total >= 3 && derrotas === 0) selos.push('🧱 Invicto');
+            if (ativos.length && ativos.every(o => st.h2h[o.id])) selos.push('🤝 Enfrentou todos');
+            if (lider && lider.id === id && jog.jogos > 0) selos.push('🥇 Líder do ranking');
+            const confrontos = Object.keys(st.h2h).map(o => `<li>${nomeDe(o)}: ${st.h2h[o].v}V – ${st.h2h[o].d}D</li>`).join('');
+            const msg = encodeURIComponent(`Fala, ${jog.nome}! Bora marcar nosso jogo do Ranking Zona Sul? 🎾`);
+            document.getElementById('fichaConteudo').innerHTML = `
+                <h3 class="modal-title">${esc(jog.nome)}</h3>
+                <div class="stat-grid">
+                    <div class="stat"><b>${jog.pontosTotais}</b><span>Pontos</span></div>
+                    <div class="stat"><b>${pct}%</b><span>Vitórias</span></div>
+                    <div class="stat"><b>${jog.vitorias}V ${derrotas}D</b><span>Jogos: ${jog.jogos}</span></div>
+                    <div class="stat"><b>${st.seq}</b><span>Seq. atual</span></div>
+                    <div class="stat"><b>${st.melhor}</b><span>Melhor seq.</span></div>
+                    <div class="stat"><b>${jog.ptsGanhos}-${jog.ptsPerdidos}</b><span>Games G-P</span></div>
+                </div>
+                <div class="modal-note">Forma (últimos 5)</div>
+                <div class="forma">${st.forma.length ? st.forma.map(v => v ? '🟢' : '🔴').join('') : '—'}</div>
+                <div class="modal-note">Conquistas</div>
+                <div class="selos">${selos.length ? selos.map(x => `<span class="selo">${x}</span>`).join('') : '<span class="modal-note">Jogue para desbloquear</span>'}</div>
+                <div class="modal-note">Confronto direto</div>
+                <ul class="h2h">${confrontos || '<li>Sem jogos ainda</li>'}</ul>
+                <a class="btn-modal confirm btn-block" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${msg}">🎾 Desafiar no WhatsApp</a>`;
+            document.getElementById('fichaModal').style.display = 'flex';
+        }
+
+        function abrirResumoSemana() {
+            const jogosSem = historicoJogos.filter(j => j.isSemanaAtual);
+            const ativos = jogadores.filter(j => j.status !== 'abandonou');
+            const porEvol = ativos.filter(j => j.variacaoSemana !== 0).sort((a, b) => b.variacaoSemana - a.variacaoSemana);
+            const cont = {};
+            jogosSem.forEach(j => { cont[j.vencedorId] = (cont[j.vencedorId] || 0) + 1; cont[j.perdedorId] = (cont[j.perdedorId] || 0) + 1; });
+            const maisAtivo = ativos.filter(j => cont[j.id]).sort((a, b) => cont[b.id] - cont[a.id])[0];
+            const subidas = ativos.map((j, i) => ({ j, d: j.posAnt == null ? 0 : j.posAnt - (i + 1) })).sort((a, b) => b.d - a.d);
+            const sub = subidas[0] && subidas[0].d > 0 ? subidas[0] : null;
+            const linha = (ic, t, v) => `<div class="stat" style="text-align:left">${ic} <b style="display:inline;font-size:1.05rem">${t}</b> <span>${v}</span></div>`;
+            const top3 = porEvol.slice(0, 3).map((j, i) => `${['🥇', '🥈', '🥉'][i]} ${esc(j.nome)} (${j.variacaoSemana > 0 ? '+' : ''}${j.variacaoSemana})`).join('<br>');
+            document.getElementById('resumoCaptura').innerHTML = `
+                <h3 class="modal-title">📅 Resumo da semana</h3>
+                ${linha('🎾', jogosSem.length + ' jogos', 'realizados nesta semana')}
+                ${porEvol[0] && porEvol[0].variacaoSemana > 0 ? linha('🏆', esc(porEvol[0].nome), 'campeão da semana (+' + porEvol[0].variacaoSemana + ')') : ''}
+                ${maisAtivo ? linha('💪', esc(maisAtivo.nome), 'mais ativo (' + cont[maisAtivo.id] + ' jogos)') : ''}
+                ${sub ? linha('🚀', esc(sub.j.nome), 'maior subida (+' + sub.d + ' posições)') : ''}
+                ${top3 ? `<div class="stat" style="text-align:left">${top3}</div>` : ''}
+                <div class="modal-note" style="text-align:center">Ranking Zona Sul • ${obterDataHoraAtualFormatada()}</div>`;
+            document.getElementById('resumoModal').style.display = 'flex';
+        }
+        async function compartilharResumo() {
+            dispararVibracao();
+            await compartilharImagemElemento(document.getElementById('resumoCaptura'), 'Resumo_Semana.png', 'Resumo da semana — Ranking Zona Sul 🎾');
+        }
+
+        // PWA: Service Worker em arquivo externo (necessário para instalação/offline em HTTPS).
+        if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(() => console.log('Service Worker registrado.'))
+                    .catch(err => console.warn('Falha ao registrar Service Worker:', err));
+            });
+        }
+    </script>
+</body>
+</html>
