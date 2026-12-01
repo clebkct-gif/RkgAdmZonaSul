@@ -1,5 +1,5 @@
 /* Service Worker do Ranking Zona Sul. Atualize CACHE_VERSION quando publicar alterações. */
-const CACHE_VERSION = 'ranking-zs-v5';
+const CACHE_VERSION = 'ranking-zs-v9';
 const APP_SHELL = [
   './',
   './index.html',

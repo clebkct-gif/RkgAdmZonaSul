@@ -185,6 +185,248 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
 .btn-undo:active{color:var(--danger)}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+        /* ===== PRINT DO RANKING GERAL (MODELO EXATO ranking_tenis_ajustado_2.html) ===== */
+        .zs-poster-print-host {
+            position: fixed;
+            left: -10000px;
+            top: 0;
+            width: 540px;
+            z-index: -1;
+            pointer-events: none;
+            font-family: 'Roboto Condensed', 'Rajdhani', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .zs-poster-print-host .ranking-poster {
+            width: 540px;
+            min-height: 960px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+            background-color: #dce2ea;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        .zs-poster-print-host .poster-header {
+            padding: 20px 16px 12px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+        .zs-poster-print-host .header-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            width: 100%;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        .zs-poster-print-host .club-name {
+            font-family: 'Oswald', 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 23px;
+            line-height: 1.05;
+            color: #132238;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-align: center;
+            width: 100%;
+            margin: 0;
+        }
+        .zs-poster-print-host .coach-name {
+            font-family: 'Roboto Condensed', 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 23px;
+            line-height: 1.05;
+            color: #132238;
+            letter-spacing: 0.2px;
+            text-align: center;
+            width: 100%;
+            margin: 0;
+        }
+        .zs-poster-print-host .main-title-wrapper {
+            position: relative;
+            margin-top: 0;
+            margin-bottom: 6px;
+        }
+        .zs-poster-print-host .main-title {
+            font-family: 'Oswald', 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 36px;
+            line-height: 1.05;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #d4a024;
+            filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+            margin: 0;
+        }
+        .zs-poster-print-host .week-subtitle {
+            font-family: 'Roboto Condensed', 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 16.5px;
+            line-height: 1.05;
+            color: #132238;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin: 0;
+        }
+        .zs-poster-print-host .boards-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 6px 16px 16px 24px;
+            flex-grow: 1;
+            align-items: start;
+            z-index: 2;
+        }
+        .zs-poster-print-host .ranking-card {
+            background: rgba(13, 30, 54, 0.90);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+            overflow: visible;
+        }
+        .zs-poster-print-host .table-header {
+            display: grid;
+            grid-template-columns: 36px 1fr 44px 42px;
+            align-items: center;
+            background: rgba(9, 22, 42, 0.96);
+            padding: 8px 6px 7px 6px;
+            border-bottom: 1px solid rgba(229, 184, 59, 0.35);
+            border-radius: 10px 10px 0 0;
+            font-family: 'Oswald', 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 11.5px;
+            color: #e5b83b;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        .zs-poster-print-host .table-header span:nth-child(1) { text-align: center; }
+        .zs-poster-print-host .table-header span:nth-child(2) { text-align: left; padding-left: 4px; }
+        .zs-poster-print-host .table-header span:nth-child(3) { text-align: center; }
+        .zs-poster-print-host .table-header span:nth-child(4) { text-align: center; }
+        .zs-poster-print-host .table-body {
+            display: flex;
+            flex-direction: column;
+        }
+        .zs-poster-print-host .player-row {
+            display: grid;
+            grid-template-columns: 36px 1fr 44px 42px;
+            align-items: center;
+            height: 44px;
+            padding: 0 6px;
+            position: relative;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+        .zs-poster-print-host .player-row:last-child {
+            border-bottom: none;
+            border-radius: 0 0 10px 10px;
+        }
+        .zs-poster-print-host .player-row:nth-child(odd) {
+            background: rgba(18, 42, 74, 0.88);
+        }
+        .zs-poster-print-host .player-row:nth-child(even) {
+            background: rgba(12, 30, 56, 0.92);
+        }
+        .zs-poster-print-host .col-pos {
+            font-family: 'Oswald', 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 16.5px;
+            text-align: center;
+            color: #e5b83b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .zs-poster-print-host .pos-gold { color: #f6c844; }
+        .zs-poster-print-host .pos-silver { color: #d5dde6; }
+        .zs-poster-print-host .pos-bronze { color: #df8e52; }
+        .zs-poster-print-host .medal-badge {
+            position: absolute;
+            left: -21px;
+            top: 50%;
+            transform: translateY(-48%);
+            width: 26px;
+            height: 32px;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+            z-index: 5;
+        }
+        .zs-poster-print-host .col-name {
+            font-family: 'Roboto Condensed', 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 16.5px;
+            color: #f3f6fa;
+            padding-left: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            letter-spacing: 0.1px;
+        }
+        .zs-poster-print-host .col-points {
+            font-family: 'Oswald', 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 16.5px;
+            text-align: center;
+            color: #ffffff;
+            letter-spacing: 0.2px;
+        }
+        .zs-poster-print-host .points-negative {
+            color: #e05a5a;
+        }
+        .zs-poster-print-host .col-ajuste {
+            font-family: 'Oswald', 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 15.5px;
+            text-align: center;
+            letter-spacing: 0.2px;
+        }
+        .zs-poster-print-host .ajuste-up {
+            color: #34d399;
+        }
+        .zs-poster-print-host .ajuste-down {
+            color: #e05a5a;
+        }
+        .zs-poster-print-host .ajuste-zero {
+            color: #8fa3bf;
+        }
+        .zs-poster-print-host .poster-footer {
+            background-color: #0b192c;
+            border-top: 2px solid rgba(229, 184, 59, 0.35);
+            padding: 10px 12px 12px 12px;
+            text-align: center;
+            z-index: 2;
+        }
+        .zs-poster-print-host .footer-motto {
+            font-family: 'Oswald', 'Rajdhani', sans-serif;
+            font-weight: 600;
+            font-size: 14.5px;
+            color: #e5b83b;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin: 0;
+        }
+        .zs-poster-print-host .footer-timestamp {
+            font-family: 'Roboto Condensed', 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 11.5px;
+            color: #ffffff;
+            margin: 3px 0 0 0;
+            letter-spacing: 0.4px;
+        }
+
 </style>
 </head>
 <body>
@@ -719,19 +961,41 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
         }
 
         function iniciarAplicativo() {
-            garantirFullscreen();
-            document.getElementById('landingScreen').style.display = 'none';
-            document.getElementById('dashboardScreen').style.display = 'flex';
+            try {
+                garantirFullscreen();
+            } catch (e) {}
+
+            const landing = document.getElementById('landingScreen');
+            const dashboard = document.getElementById('dashboardScreen');
+
+            if (landing) {
+                landing.style.display = 'none';
+                landing.classList.add('hidden');
+            }
+            if (dashboard) {
+                dashboard.style.display = 'flex';
+                dashboard.classList.remove('hidden');
+            }
             document.body.classList.add('app-active');
 
-            verificarViradaSemana();
-            renderizarTabela();
-            configurarCompartilhamentos();
-            melhorarAcessibilidade();
-            lembrarBackup();
-            configurarEventosHist();
-            configurarEventosAdd();
-            configurarEventosSemana();
+            const passos = [
+                verificarViradaSemana,
+                renderizarTabela,
+                configurarCompartilhamentos,
+                melhorarAcessibilidade,
+                lembrarBackup,
+                configurarEventosHist,
+                configurarEventosAdd,
+                configurarEventosSemana
+            ];
+
+            passos.forEach((fn) => {
+                try {
+                    if (typeof fn === 'function') fn();
+                } catch (err) {
+                    console.warn('Falha em etapa de inicialização:', err);
+                }
+            });
         }
 
         function ordenarJogadores(lista) {
@@ -1677,13 +1941,165 @@ Agora use "Exportar dados.json Consolidado (GitHub)" para atualizar o repositór
         }
 
         // COMPARTILHAMENTO
+
+        function getMedalSVGPoster(type) {
+            const palettes = {
+                gold: {
+                    outer: '#f7c948',
+                    inner: '#d99b16',
+                    highlight: '#fff3b0',
+                    ribbonLeft: '#d97706',
+                    ribbonRight: '#b45309'
+                },
+                silver: {
+                    outer: '#e2e8f0',
+                    inner: '#94a3b8',
+                    highlight: '#ffffff',
+                    ribbonLeft: '#64748b',
+                    ribbonRight: '#475569'
+                },
+                bronze: {
+                    outer: '#e08e55',
+                    inner: '#a85520',
+                    highlight: '#fed7aa',
+                    ribbonLeft: '#9a3412',
+                    ribbonRight: '#7c2d12'
+                }
+            };
+            const p = palettes[type];
+            if (!p) return '';
+            return `
+                <svg class="medal-badge" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M11 25L6 41L13 38L16 42L18 28" fill="${p.ribbonLeft}"/>
+                    <path d="M25 25L30 41L23 38L20 42L18 28" fill="${p.ribbonRight}"/>
+                    <circle cx="18" cy="17" r="13" fill="${p.outer}" stroke="#1e293b" stroke-width="1"/>
+                    <circle cx="18" cy="17" r="9.5" fill="${p.inner}" stroke="${p.highlight}" stroke-width="1.2"/>
+                    <path d="M18 10.5L19.8 14.5L24.2 15L20.9 18L21.8 22.3L18 20.1L14.2 22.3L15.1 18L11.8 15L16.2 14.5L18 10.5Z" fill="${p.highlight}" opacity="0.9"/>
+                </svg>
+            `;
+        }
+
+        function renderColumnPosterHtml(players) {
+            return players.map((player) => {
+                let posClass = '';
+                if (player.medal === 'gold') posClass = 'pos-gold';
+                if (player.medal === 'silver') posClass = 'pos-silver';
+                if (player.medal === 'bronze') posClass = 'pos-bronze';
+
+                const pointsClass = player.points < 0 ? 'points-negative' : '';
+
+                let ajusteText = '0';
+                let ajusteClass = 'ajuste-zero';
+                if (player.ajuste > 0) {
+                    ajusteText = `+${player.ajuste}`;
+                    ajusteClass = 'ajuste-up';
+                } else if (player.ajuste < 0) {
+                    ajusteText = `${player.ajuste}`;
+                    ajusteClass = 'ajuste-down';
+                }
+
+                return `
+                    <div class="player-row">
+                        <div class="col-pos ${posClass}">
+                            ${getMedalSVGPoster(player.medal)}
+                            <span>${esc(player.pos)}</span>
+                        </div>
+                        <div class="col-name" title="${esc(player.name)}">${esc(player.name)}</div>
+                        <div class="col-points ${pointsClass}">${player.points}</div>
+                        <div class="col-ajuste ${ajusteClass}">${esc(ajusteText)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function construirPosterRankingGeral() {
+            const ordenados = ordenarJogadores([...jogadores]);
+            let posAtiva = 1;
+            const rankingData = ordenados.map((j) => {
+                const isAba = j.status === 'abandonou';
+                const posNum = isAba ? null : posAtiva++;
+                const posLabel = posNum ? `${posNum}º` : '-';
+                let medal = null;
+                if (!isAba && posNum === 1 && j.jogos > 0) medal = 'gold';
+                else if (!isAba && posNum === 2 && j.jogos > 0) medal = 'silver';
+                else if (!isAba && posNum === 3 && j.jogos > 0) medal = 'bronze';
+                return {
+                    pos: posLabel,
+                    medal,
+                    name: isAba ? `${j.nome} (Aba.)` : j.nome,
+                    points: Number(j.pontosTotais) || 0,
+                    ajuste: Number(j.variacaoSemana) || 0
+                };
+            });
+
+            const leftPlayers = rankingData.length <= 30
+                ? rankingData.slice(0, 15)
+                : rankingData.slice(0, Math.ceil(rankingData.length / 2));
+            const rightPlayers = rankingData.length <= 30
+                ? rankingData.slice(15, 30)
+                : rankingData.slice(Math.ceil(rankingData.length / 2));
+
+            const semanaAtualIso = semanaRef || segundaDaSemana();
+            const faixaSemana = obterFaixaSemana(semanaAtualIso).toUpperCase();
+            const agora = new Date();
+            const dataFmt = `${String(agora.getDate()).padStart(2, '0')}/${String(agora.getMonth() + 1).padStart(2, '0')}/${agora.getFullYear()} - ${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}:${String(agora.getSeconds()).padStart(2, '0')}`;
+
+            const host = document.createElement('div');
+            host.className = 'zs-poster-print-host';
+            host.innerHTML = `
+                <main class="ranking-poster" id="rankingPoster">
+                    <header class="poster-header">
+                        <div class="header-stack">
+                            <h2 class="club-name">TÊNIS PARQUE ZONA SUL</h2>
+                            <p class="coach-name">Julia Seffer</p>
+                        </div>
+                        <div class="main-title-wrapper">
+                            <h1 class="main-title">RANKING 2026</h1>
+                        </div>
+                        <p class="week-subtitle" id="weekSubtitle">SEMANA DE ${esc(faixaSemana)}</p>
+                    </header>
+                    <section class="boards-container" aria-label="Tabela de Classificação">
+                        <div class="ranking-card">
+                            <div class="table-header">
+                                <span>POS</span>
+                                <span>JOGADOR</span>
+                                <span>PONTOS</span>
+                                <span>AJUSTE</span>
+                            </div>
+                            <div class="table-body" id="leftColumnBody">${renderColumnPosterHtml(leftPlayers)}</div>
+                        </div>
+                        <div class="ranking-card">
+                            <div class="table-header">
+                                <span>POS</span>
+                                <span>JOGADOR</span>
+                                <span>PONTOS</span>
+                                <span>AJUSTE</span>
+                            </div>
+                            <div class="table-body" id="rightColumnBody">${renderColumnPosterHtml(rightPlayers)}</div>
+                        </div>
+                    </section>
+                    <footer class="poster-footer">
+                        <p class="footer-motto">Respeito.Amizade.Foco. Superação</p>
+                        <p class="footer-timestamp" id="footerTimestamp">Data: ${esc(dataFmt)}</p>
+                    </footer>
+                </main>
+            `;
+            return host;
+        }
+
         function configurarCompartilhamentos() {
             document.getElementById('btnPrintShare').addEventListener('click', async () => {
                 dispararVibracao();
-                const elemento = document.getElementById('rankingPanelToCapture');
+                const posterHost = construirPosterRankingGeral();
+                document.body.appendChild(posterHost);
+                const posterEl = posterHost.querySelector('.ranking-poster');
                 const dataHoraStr = obterDataHoraAtualFormatada();
                 const legenda = `Confira a classificação atualizada do Ranking Zona Sul!\n📊 Gerado em ${dataHoraStr}`;
-                await compartilharImagemElemento(elemento, 'Ranking_Zona_Sul.png', legenda);
+                try {
+                    await compartilharImagemElemento(posterEl, 'Ranking_Zona_Sul.png', legenda);
+                } finally {
+                    posterHost.remove();
+                }
             });
 
             document.getElementById('btnSubPanelShare').addEventListener('click', async () => {
@@ -1848,6 +2264,7 @@ Agora use "Exportar dados.json Consolidado (GitHub)" para atualizar o repositór
                 window.speechSynthesis.cancel();
                 const utterance = new SpeechSynthesisUtterance(texto);
                 utterance.lang = 'pt-BR';
+                utterance.rate = 1.0;
                 window.speechSynthesis.speak(utterance);
             }
         }
