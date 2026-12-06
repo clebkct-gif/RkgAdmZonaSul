@@ -208,6 +208,7 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
             overflow: hidden;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
             background-color: #dce2ea;
+            background-image: url('fundo-ranking.jpg');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -2092,6 +2093,7 @@ Agora use "Exportar dados.json Consolidado (GitHub)" para atualizar o repositór
                 dispararVibracao();
                 const posterHost = construirPosterRankingGeral();
                 document.body.appendChild(posterHost);
+                await new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = 'fundo-ranking.jpg'; });
                 const posterEl = posterHost.querySelector('.ranking-poster');
                 const dataHoraStr = obterDataHoraAtualFormatada();
                 const legenda = `Confira a classificação atualizada do Ranking Zona Sul!\n📊 Gerado em ${dataHoraStr}`;

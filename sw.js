@@ -1,5 +1,5 @@
 /* Service Worker do Ranking Zona Sul. Atualize CACHE_VERSION quando publicar alterações. */
-const CACHE_VERSION = 'ranking-zs-v9';
+const CACHE_VERSION = 'ranking-zs-v10';
 const APP_SHELL = [
   './',
   './index.html',
@@ -7,7 +7,8 @@ const APP_SHELL = [
   './config.js',
   './logo.png',
   './logo-192.png',
-  './logo-512.png'
+  './logo-512.png',
+  './fundo-ranking.jpg'
 ];
 
 self.addEventListener('install', event => {
