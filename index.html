@@ -82,9 +82,9 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
 .trend-neutral{color:var(--text-muted)}
 .badge-pos{display:inline-block;min-width:28px;padding:2px 4px;border-radius:4px;background:rgba(255,235,59,.1);color:var(--yellow-badge);font-weight:900;font-size:.95rem;text-align:center;cursor:pointer}
 .badge-pos:active{background:rgba(255,235,59,.25)}
-.badge-pos.pos-1{background:#ffd54a;color:#3a2a00}
-.badge-pos.pos-2{background:#cfd8dc;color:#1c2a30}
-.badge-pos.pos-3{background:#d9925a;color:#2b1500}
+.badge-pos.pos-1{background:linear-gradient(135deg,#fff1b0,#e8b923 45%,#b98a12);color:#3a2a00}
+.badge-pos.pos-2{background:linear-gradient(135deg,#fff,#c4ccd4 45%,#8e98a3);color:#1c2a30}
+.badge-pos.pos-3{background:linear-gradient(135deg,#f7c597,#cd7f32 45%,#8c4f1c);color:#2b1500}
 
 /* Histórico / Semana */
 .sub-panel{display:none;background:var(--card-bg);border-radius:10px;padding:6px 8px}
@@ -303,7 +303,7 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
         }
         .zs-poster-print-host .table-header {
             display: grid;
-            grid-template-columns: 36px 1fr 44px 42px;
+            grid-template-columns: 40px 1fr 44px 42px;
             align-items: center;
             background: rgba(9, 22, 42, 0.96);
             padding: 8px 6px 7px 6px;
@@ -326,7 +326,7 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
         }
         .zs-poster-print-host .player-row {
             display: grid;
-            grid-template-columns: 36px 1fr 44px 42px;
+            grid-template-columns: 40px 1fr 44px 42px;
             align-items: center;
             height: 44px;
             padding: 0 6px;
@@ -357,30 +357,67 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
         .zs-poster-print-host .pos-gold { color: #f6c844; }
         .zs-poster-print-host .pos-silver { color: #d5dde6; }
         .zs-poster-print-host .pos-bronze { color: #df8e52; }
-        .zs-poster-print-host .medal-badge {
+        .zs-poster-print-host .medal-disc {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            box-sizing: border-box;
+            padding: 3px;
             display: block;
-            flex: 0 0 auto;
-            width: 20px;
-            height: 24px;
-            margin-left: 6px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
         }
-        .zs-poster-print-host .name-text {
-            min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+        .zs-poster-print-host .medal-ring {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
+        .zs-poster-print-host .medal-num {
+            font-family: 'Rajdhani', 'Oswald', sans-serif;
+            font-weight: 900;
+            font-size: 25px;
+            line-height: 1;
+            margin-top: -1px;
+        }
+        .zs-poster-print-host .medal-gold {
+            background: linear-gradient(135deg, #fff1b0 0%, #e8b923 30%, #8f6508 55%, #f3cf5b 78%, #b98a12 100%);
+            border: 1px solid #7a5606;
+        }
+        .zs-poster-print-host .medal-gold .medal-ring {
+            background: linear-gradient(315deg, #fff3b8 0%, #f2c63a 35%, #c99512 70%, #fbe28a 100%);
+            border: 1px solid rgba(122, 86, 6, 0.6);
+        }
+        .zs-poster-print-host .medal-gold .medal-num { color: #4a3000; text-shadow: 0 1px 0 rgba(255, 244, 190, 0.8); }
+        .zs-poster-print-host .medal-silver {
+            background: linear-gradient(135deg, #ffffff 0%, #c4ccd4 30%, #7d8894 55%, #e9eef2 78%, #99a4af 100%);
+            border: 1px solid #5f6a75;
+        }
+        .zs-poster-print-host .medal-silver .medal-ring {
+            background: linear-gradient(315deg, #ffffff 0%, #d5dce3 35%, #aab4be 70%, #f1f4f7 100%);
+            border: 1px solid rgba(95, 106, 117, 0.6);
+        }
+        .zs-poster-print-host .medal-silver .medal-num { color: #1f2b38; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85); }
+        .zs-poster-print-host .medal-bronze {
+            background: linear-gradient(135deg, #f7c597 0%, #cd7f32 30%, #7c4513 55%, #e3a063 78%, #a2601f 100%);
+            border: 1px solid #5f3310;
+        }
+        .zs-poster-print-host .medal-bronze .medal-ring {
+            background: linear-gradient(315deg, #f9cfa5 0%, #d98c45 35%, #b46a25 70%, #efb27c 100%);
+            border: 1px solid rgba(95, 51, 16, 0.6);
+        }
+        .zs-poster-print-host .medal-bronze .medal-num { color: #2e1500; text-shadow: 0 1px 0 rgba(255, 220, 185, 0.7); }
         .zs-poster-print-host .col-name {
             font-family: 'Roboto Condensed', 'Rajdhani', sans-serif;
             font-weight: 700;
             font-size: 16.5px;
             color: #f3f6fa;
             padding-left: 4px;
-            display: flex;
-            align-items: center;
-            min-width: 0;
             white-space: nowrap;
             overflow: hidden;
+            text-overflow: ellipsis;
             letter-spacing: 0.1px;
         }
         .zs-poster-print-host .col-points {
@@ -877,8 +914,8 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
             }
             if (semanaRef < atual) {
                 ordenarJogadores(jogadores);
-                let pp = 1;
-                jogadores.forEach(j => { j.posAnt = j.status === 'abandonou' ? null : pp++; });
+                const posFim = calcularPosicoes(jogadores);
+                jogadores.forEach((j, i) => { j.posAnt = posFim[i]; });
                 registrarFimDeSemana(semanaRef);
                 historicoJogos.forEach(j => { j.isSemanaAtual = false; });
                 jogadores.forEach(j => { j.variacaoSemana = 0; });
@@ -1024,6 +1061,23 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
             });
         }
 
+        // Posições com empate: jogadores ativos com os mesmos pontos totais dividem a mesma posição
+        // (ex.: 1º, 1º, 3º). Quem tem 0 ponto e nenhum jogo não entra em empate (início de temporada).
+        function calcularPosicoes(ordenados) {
+            const posicoes = [];
+            let seq = 0, posAtual = 0, ultPontos = null;
+            ordenados.forEach((j) => {
+                if (j.status === 'abandonou') { posicoes.push(null); return; }
+                seq++;
+                const pontos = Number(j.pontosTotais) || 0;
+                const semEmpate = pontos === 0 && !(j.jogos > 0);
+                if (semEmpate || ultPontos === null || pontos !== ultPontos) posAtual = seq;
+                ultPontos = semEmpate ? null : pontos;
+                posicoes.push(posAtual);
+            });
+            return posicoes;
+        }
+
         function renderizarTabela() {
             ordenarJogadores(jogadores);
 
@@ -1035,9 +1089,9 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
                 return;
             }
 
-            let posicaoAtiva = 1;
+            const posicoesTabela = calcularPosicoes(jogadores);
 
-            jogadores.forEach((jogador) => {
+            jogadores.forEach((jogador, idxJogador) => {
                 const tr = document.createElement('tr');
                 tr.className = 'player-row';
                 
@@ -1064,7 +1118,7 @@ tr.player-row.abandoned-row td.player-name{text-decoration:line-through;color:va
                     indicadorTexto = `▼${jogador.variacaoSemana}`;
                 }
 
-                const posNum = jogador.status === 'abandonou' ? null : posicaoAtiva++;
+                const posNum = posicoesTabela[idxJogador];
                 const posExibicao = posNum ? `${posNum}º` : '-';
                 const posClass = (posNum && posNum <= 3 && jogador.jogos > 0) ? ` pos-${posNum}` : '';
 
@@ -1951,43 +2005,6 @@ Agora use "Exportar dados.json Consolidado (GitHub)" para atualizar o repositór
 
         // COMPARTILHAMENTO
 
-        function getMedalSVGPoster(type) {
-            const palettes = {
-                gold: {
-                    outer: '#f7c948',
-                    inner: '#d99b16',
-                    highlight: '#fff3b0',
-                    ribbonLeft: '#d97706',
-                    ribbonRight: '#b45309'
-                },
-                silver: {
-                    outer: '#e2e8f0',
-                    inner: '#94a3b8',
-                    highlight: '#ffffff',
-                    ribbonLeft: '#64748b',
-                    ribbonRight: '#475569'
-                },
-                bronze: {
-                    outer: '#e08e55',
-                    inner: '#a85520',
-                    highlight: '#fed7aa',
-                    ribbonLeft: '#9a3412',
-                    ribbonRight: '#7c2d12'
-                }
-            };
-            const p = palettes[type];
-            if (!p) return '';
-            return `
-                <svg class="medal-badge" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M11 25L6 41L13 38L16 42L18 28" fill="${p.ribbonLeft}"/>
-                    <path d="M25 25L30 41L23 38L20 42L18 28" fill="${p.ribbonRight}"/>
-                    <circle cx="18" cy="17" r="13" fill="${p.outer}" stroke="#1e293b" stroke-width="1"/>
-                    <circle cx="18" cy="17" r="9.5" fill="${p.inner}" stroke="${p.highlight}" stroke-width="1.2"/>
-                    <path d="M18 10.5L19.8 14.5L24.2 15L20.9 18L21.8 22.3L18 20.1L14.2 22.3L15.1 18L11.8 15L16.2 14.5L18 10.5Z" fill="${p.highlight}" opacity="0.9"/>
-                </svg>
-            `;
-        }
-
         function renderColumnPosterHtml(players) {
             return players.map((player) => {
                 let posClass = '';
@@ -2010,9 +2027,11 @@ Agora use "Exportar dados.json Consolidado (GitHub)" para atualizar o repositór
                 return `
                     <div class="player-row">
                         <div class="col-pos ${posClass}">
-                            <span>${esc(player.pos)}</span>
+                            ${player.medal
+                                ? `<div class="medal-disc medal-${player.medal}"><span class="medal-ring"><span class="medal-num">${player.posNum}</span></span></div>`
+                                : `<span>${esc(player.pos)}</span>`}
                         </div>
-                        <div class="col-name" title="${esc(player.name)}"><span class="name-text">${esc(player.name)}</span>${getMedalSVGPoster(player.medal)}</div>
+                        <div class="col-name" title="${esc(player.name)}">${esc(player.name)}</div>
                         <div class="col-points ${pointsClass}">${player.points}</div>
                         <div class="col-ajuste ${ajusteClass}">${esc(ajusteText)}</div>
                     </div>
@@ -2022,10 +2041,10 @@ Agora use "Exportar dados.json Consolidado (GitHub)" para atualizar o repositór
 
         function construirPosterRankingGeral() {
             const ordenados = ordenarJogadores([...jogadores]);
-            let posAtiva = 1;
-            const rankingData = ordenados.map((j) => {
+            const posicoesPoster = calcularPosicoes(ordenados);
+            const rankingData = ordenados.map((j, idxPoster) => {
                 const isAba = j.status === 'abandonou';
-                const posNum = isAba ? null : posAtiva++;
+                const posNum = posicoesPoster[idxPoster];
                 const posLabel = posNum ? `${posNum}º` : '-';
                 let medal = null;
                 if (!isAba && posNum === 1 && j.jogos > 0) medal = 'gold';
@@ -2033,6 +2052,7 @@ Agora use "Exportar dados.json Consolidado (GitHub)" para atualizar o repositór
                 else if (!isAba && posNum === 3 && j.jogos > 0) medal = 'bronze';
                 return {
                     pos: posLabel,
+                    posNum,
                     medal,
                     name: isAba ? `${j.nome} (Aba.)` : j.nome,
                     points: Number(j.pontosTotais) || 0,
@@ -3188,7 +3208,8 @@ Agora use "Exportar dados.json Consolidado (GitHub)" para atualizar o repositór
             const cont = {};
             jogosSem.forEach(j => { cont[j.vencedorId] = (cont[j.vencedorId] || 0) + 1; cont[j.perdedorId] = (cont[j.perdedorId] || 0) + 1; });
             const maisAtivo = ativos.filter(j => cont[j.id]).sort((a, b) => cont[b.id] - cont[a.id])[0];
-            const subidas = ativos.map((j, i) => ({ j, d: j.posAnt == null ? 0 : j.posAnt - (i + 1) })).sort((a, b) => b.d - a.d);
+            const posAtivos = calcularPosicoes(ativos);
+            const subidas = ativos.map((j, i) => ({ j, d: j.posAnt == null ? 0 : j.posAnt - posAtivos[i] })).sort((a, b) => b.d - a.d);
             const sub = subidas[0] && subidas[0].d > 0 ? subidas[0] : null;
             const linha = (ic, t, v) => `<div class="stat" style="text-align:left">${ic} <b style="display:inline;font-size:1.05rem">${t}</b> <span>${v}</span></div>`;
             const top3 = porEvol.slice(0, 3).map((j, i) => `${['🥇', '🥈', '🥉'][i]} ${esc(j.nome)} (${j.variacaoSemana > 0 ? '+' : ''}${j.variacaoSemana})`).join('<br>');
